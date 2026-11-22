@@ -203,6 +203,7 @@ const ProductsSell = ({
     }, [])
 
     const [selectedCategory, setSelectedCategory] = useState<string>('Todos')
+    const [hasSelectedCategoryManually, setHasSelectedCategoryManually] = useState(false)
     const auth = useAuth()
     const isAdmin = Boolean(auth.user?.role?.name && String(auth.user.role.name).toLowerCase() === 'admin')
 
@@ -258,6 +259,12 @@ const ProductsSell = ({
         const set = new Set<string>(products.map((p) => p.category || 'Otros'))
         return ['Todos', ...Array.from(set)]
     }, [products])
+
+    const defaultCategory = useMemo(
+        () => categories.find((category) => category.trim().toLowerCase() === 'navidad'),
+        [categories],
+    )
+    const activeCategory = hasSelectedCategoryManually ? selectedCategory : defaultCategory ?? selectedCategory
 
     const [sortOrder, setSortOrder] = useState<'az' | 'za' | 'price_asc' | 'price_desc'>('az')
     const sortOptions: Array<{ value: 'az' | 'za' | 'price_asc' | 'price_desc'; label: string }> = [
@@ -325,7 +332,7 @@ const ProductsSell = ({
     }, [productsArray, resolvedProductsEndpoint])
 
     const filtered = products.filter((p) => {
-        const matchesCategory = selectedCategory === 'Todos' || p.category === selectedCategory
+        const matchesCategory = activeCategory === 'Todos' || p.category === activeCategory
         const matchesSearch = p.name.toLowerCase().includes((searchInput || '').toLowerCase().trim())
         // hide products with 0 stock/pieces for non-admin users
         if (!isAdmin) {
@@ -564,8 +571,11 @@ const ProductsSell = ({
                             <span className="text-sm font-medium text-gray-700">Categorías</span>
                             <div className="relative">
                                 <select
-                                    value={selectedCategory}
-                                    onChange={(e) => setSelectedCategory(e.target.value)}
+                                    value={activeCategory}
+                                    onChange={(e) => {
+                                        setSelectedCategory(e.target.value)
+                                        setHasSelectedCategoryManually(true)
+                                    }}
                                     className="w-full appearance-none rounded-2xl border border-white/70 bg-white px-4 py-3 pr-12 text-sm font-medium text-gray-800 shadow-sm outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100"
                                 >
                                     {categories.map((c) => (
@@ -771,6 +781,20 @@ const ProductsSell = ({
                             )
                         })}
                     </div>
+                    {activeCategory !== 'Todos' ? (
+                        <div className="mt-6 flex justify-center">
+                            <button
+                                type="button"
+                                className="rounded-full bg-[var(--primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
+                                onClick={() => {
+                                    setSelectedCategory('Todos')
+                                    setHasSelectedCategoryManually(true)
+                                }}
+                            >
+                                Ver más
+                            </button>
+                        </div>
+                    ) : null}
                 </>
             </section>
 

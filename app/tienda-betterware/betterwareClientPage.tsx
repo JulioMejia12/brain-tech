@@ -143,7 +143,12 @@ export default function BetterwareClientPage({ products, bazarcitoWhatsappNumber
     const searchQuery = rawSearchQuery.toLowerCase()
     const [searchInput, setSearchInput] = useState(rawSearchQuery)
     const [sortOrder, setSortOrder] = useState<ProductSortValue>('az')
-    const [selectedCategory, setSelectedCategory] = useState('Todos')
+    const [selectedCategory, setSelectedCategory] = useState(() => {
+        const christmasCategory = products.find(
+            (product) => (product.category || '').trim().toLowerCase() === 'navidad',
+        )?.category
+        return christmasCategory || 'Todos'
+    })
     const searchDebounceRef = useRef<number | null>(null)
 
     useEffect(() => {
@@ -299,6 +304,18 @@ export default function BetterwareClientPage({ products, bazarcitoWhatsappNumber
                         rawSearchQuery
                             ? `No se encontraron productos para "${rawSearchQuery}".`
                             : 'No hay productos disponibles por el momento.'
+                    }
+                    footer={
+                        selectedCategory !== 'Todos' ? (
+                            <button
+                                type="button"
+                                className="rounded-full px-6 py-2.5 text-sm font-semibold shadow-sm transition hover:brightness-95"
+                                style={{ backgroundColor: theme.primary, color: theme.text }}
+                                onClick={() => setSelectedCategory('Todos')}
+                            >
+                                Ver más
+                            </button>
+                        ) : null
                     }
                 />
 

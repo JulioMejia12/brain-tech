@@ -13,6 +13,7 @@ export type ProductGridLayoutProps<T> = {
     getItemKey: (item: T, index: number) => Key
     renderItem: (item: T, index: number) => ReactNode
     emptyMessage?: string
+    footer?: ReactNode
     textColor?: string
     mutedTextColor?: string
     backgroundColor?: string
@@ -34,6 +35,7 @@ export default function ProductGridLayout<T>({
     getItemKey,
     renderItem,
     emptyMessage = 'No hay elementos disponibles por el momento.',
+    footer,
     textColor,
     mutedTextColor,
     backgroundColor,
@@ -130,6 +132,7 @@ export default function ProductGridLayout<T>({
                     ))}
                 </div>
             )}
+            {footer ? <div className="mt-6 flex justify-center">{footer}</div> : null}
         </section>
     )
 }
