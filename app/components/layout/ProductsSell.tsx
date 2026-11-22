@@ -34,6 +34,45 @@ export type ProductWithPieces = Product & {
     pieces?: number | null
 }
 
+type ProductsSellSortOrder = 'az' | 'za' | 'price_asc' | 'price_desc'
+
+function parseCurrencyToNumber(value: string | number | undefined | null) {
+    if (value == null) return NaN
+    const s = String(value)
+    const n = Number(s.replace(/[^0-9.-]/g, ''))
+    return Number.isNaN(n) ? NaN : n
+}
+
+function sortProductsByOrder(items: ProductWithPieces[], sortOrder: ProductsSellSortOrder) {
+    const arr = items.slice()
+    switch (sortOrder) {
+        case 'az':
+            return arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'))
+        case 'za':
+            return arr.sort((a, b) => String(b.name || '').localeCompare(String(a.name || ''), 'es'))
+        case 'price_asc':
+            return arr.sort((a, b) => {
+                const na = parseCurrencyToNumber(a.price)
+                const nb = parseCurrencyToNumber(b.price)
+                if (Number.isNaN(na) && Number.isNaN(nb)) return 0
+                if (Number.isNaN(na)) return 1
+                if (Number.isNaN(nb)) return -1
+                return na - nb
+            })
+        case 'price_desc':
+            return arr.sort((a, b) => {
+                const na = parseCurrencyToNumber(a.price)
+                const nb = parseCurrencyToNumber(b.price)
+                if (Number.isNaN(na) && Number.isNaN(nb)) return 0
+                if (Number.isNaN(na)) return 1
+                if (Number.isNaN(nb)) return -1
+                return nb - na
+            })
+        default:
+            return arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'))
+    }
+}
+
 export type ProductCardRenderArgs = {
     product: ProductWithPieces
     primary: string
@@ -204,6 +243,8 @@ const ProductsSell = ({
 
     const [selectedCategory, setSelectedCategory] = useState<string>('Todos')
     const [hasSelectedCategoryManually, setHasSelectedCategoryManually] = useState(false)
+    const [pagination, setPagination] = useState({ key: '', count: 15 })
+    const [pinnedCategory, setPinnedCategory] = useState<string | null>(null)
     const auth = useAuth()
     const isAdmin = Boolean(auth.user?.role?.name && String(auth.user.role.name).toLowerCase() === 'admin')
 
@@ -266,7 +307,7 @@ const ProductsSell = ({
     )
     const activeCategory = hasSelectedCategoryManually ? selectedCategory : defaultCategory ?? selectedCategory
 
-    const [sortOrder, setSortOrder] = useState<'az' | 'za' | 'price_asc' | 'price_desc'>('az')
+    const [sortOrder, setSortOrder] = useState<ProductsSellSortOrder>('az')
     const sortOptions: Array<{ value: 'az' | 'za' | 'price_asc' | 'price_desc'; label: string }> = [
         { value: 'az', label: 'A - Z' },
         { value: 'za', label: 'Z - A' },
@@ -274,12 +315,12 @@ const ProductsSell = ({
         { value: 'price_desc', label: 'Mayor precio' },
     ]
 
-    function parseCurrencyToNumber(value: string | number | undefined | null) {
-        if (value == null) return NaN
-        const s = String(value)
-        const n = Number(s.replace(/[^0-9.-]/g, ''))
-        return Number.isNaN(n) ? NaN : n
-    }
+    const isExpanded = pinnedCategory !== null
+    const isShowingAllCategories = activeCategory === 'Todos' || isExpanded
+    const paginationKey = `${pinnedCategory ?? activeCategory}|${searchInput}|${sortOrder}`
+    const visibleCount = isShowingAllCategories
+        ? pagination.key === paginationKey ? pagination.count : 15
+        : Number.POSITIVE_INFINITY
 
     useEffect(() => {
         let mounted = true
@@ -331,8 +372,7 @@ const ProductsSell = ({
         }
     }, [productsArray, resolvedProductsEndpoint])
 
-    const filtered = products.filter((p) => {
-        const matchesCategory = activeCategory === 'Todos' || p.category === activeCategory
+    const baseFiltered = useMemo(() => products.filter((p) => {
         const matchesSearch = p.name.toLowerCase().includes((searchInput || '').toLowerCase().trim())
         // hide products with 0 stock/pieces for non-admin users
         if (!isAdmin) {
@@ -341,38 +381,42 @@ const ProductsSell = ({
             if (qty === 0) return false
         }
 
-        return matchesCategory && matchesSearch
-    })
+        return matchesSearch
+    }), [products, searchInput, isAdmin])
 
-    const visible = useMemo(() => {
-        const arr = filtered.slice()
-        switch (sortOrder) {
-            case 'az':
-                return arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'))
-            case 'za':
-                return arr.sort((a, b) => String(b.name || '').localeCompare(String(a.name || ''), 'es'))
-            case 'price_asc':
-                return arr.sort((a, b) => {
-                    const na = parseCurrencyToNumber(a.price)
-                    const nb = parseCurrencyToNumber(b.price)
-                    if (Number.isNaN(na) && Number.isNaN(nb)) return 0
-                    if (Number.isNaN(na)) return 1
-                    if (Number.isNaN(nb)) return -1
-                    return na - nb
-                })
-            case 'price_desc':
-                return arr.sort((a, b) => {
-                    const na = parseCurrencyToNumber(a.price)
-                    const nb = parseCurrencyToNumber(b.price)
-                    if (Number.isNaN(na) && Number.isNaN(nb)) return 0
-                    if (Number.isNaN(na)) return 1
-                    if (Number.isNaN(nb)) return -1
-                    return nb - na
-                })
-            default:
-                return arr.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'es'))
+    const allSorted = useMemo(() => sortProductsByOrder(baseFiltered, sortOrder), [baseFiltered, sortOrder])
+
+    const { visible, resultCount, hasMoreProducts } = useMemo(() => {
+        if (isExpanded && pinnedCategory) {
+            const pinned = allSorted.filter((p) => p.category === pinnedCategory)
+            const others = allSorted.filter((p) => p.category !== pinnedCategory)
+            return {
+                visible: [...pinned, ...others.slice(0, visibleCount)],
+                resultCount: allSorted.length,
+                hasMoreProducts: others.length > visibleCount,
+            }
         }
-    }, [filtered, sortOrder])
+
+        if (activeCategory === 'Todos') {
+            return {
+                visible: allSorted.slice(0, visibleCount),
+                resultCount: allSorted.length,
+                hasMoreProducts: allSorted.length > visibleCount,
+            }
+        }
+
+        const categoryProducts = sortProductsByOrder(
+            baseFiltered.filter((p) => p.category === activeCategory),
+            sortOrder,
+        )
+
+        return {
+            visible: categoryProducts,
+            resultCount: categoryProducts.length,
+            hasMoreProducts: true,
+        }
+    }, [activeCategory, allSorted, baseFiltered, isExpanded, pinnedCategory, sortOrder, visibleCount])
+
     const buildShareUrl = (product: Product) => {
         const browserOrigin = typeof window !== 'undefined' ? window.location.origin : ''
         const isLocalhost = browserOrigin.includes('localhost') || browserOrigin.includes('127.0.0.1')
@@ -503,7 +547,7 @@ const ProductsSell = ({
                             <p className="mt-1 text-sm text-gray-700">Explora el catálogo y ordénalo a tu manera.</p>
                         </div>
                         <div className="inline-flex w-fit items-center rounded-full bg-white/85 px-3 py-1 text-sm font-medium text-gray-700 shadow-sm">
-                            {visible.length} {visible.length === 1 ? 'producto' : 'productos'}
+                            {resultCount} {resultCount === 1 ? 'producto' : 'productos'}
                         </div>
                     </div>
 
@@ -573,8 +617,11 @@ const ProductsSell = ({
                                 <select
                                     value={activeCategory}
                                     onChange={(e) => {
-                                        setSelectedCategory(e.target.value)
+                                        const nextCategory = e.target.value
+                                        setSelectedCategory(nextCategory)
                                         setHasSelectedCategoryManually(true)
+                                        setPinnedCategory(null)
+                                        setPagination({ key: `${nextCategory}|${searchInput}|${sortOrder}`, count: 15 })
                                     }}
                                     className="w-full appearance-none rounded-2xl border border-white/70 bg-white px-4 py-3 pr-12 text-sm font-medium text-gray-800 shadow-sm outline-none transition focus:border-pink-400 focus:ring-4 focus:ring-pink-100"
                                 >
@@ -781,14 +828,20 @@ const ProductsSell = ({
                             )
                         })}
                     </div>
-                    {activeCategory !== 'Todos' ? (
+                    {hasMoreProducts ? (
                         <div className="mt-6 flex justify-center">
                             <button
                                 type="button"
                                 className="rounded-full bg-[var(--primary)] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:brightness-95"
                                 onClick={() => {
-                                    setSelectedCategory('Todos')
-                                    setHasSelectedCategoryManually(true)
+                                    if (!isExpanded && activeCategory !== 'Todos') {
+                                        setPinnedCategory(activeCategory)
+                                        setSelectedCategory('Todos')
+                                        setHasSelectedCategoryManually(true)
+                                        return
+                                    }
+
+                                    setPagination({ key: paginationKey, count: visibleCount + 15 })
                                 }}
                             >
                                 Ver más

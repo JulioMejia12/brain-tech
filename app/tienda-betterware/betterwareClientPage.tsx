@@ -35,6 +35,22 @@ function parsePrice(value: string) {
     return Number.isNaN(parsed) ? 0 : parsed
 }
 
+function sortProductsByOrder(items: Product[], sortOrder: ProductSortValue) {
+    const arr = items.slice()
+    switch (sortOrder) {
+        case 'az':
+            return arr.sort((a, b) => a.name.localeCompare(b.name, 'es'))
+        case 'za':
+            return arr.sort((a, b) => b.name.localeCompare(a.name, 'es'))
+        case 'price_asc':
+            return arr.sort((a, b) => parsePrice(a.price) - parsePrice(b.price))
+        case 'price_desc':
+            return arr.sort((a, b) => parsePrice(b.price) - parsePrice(a.price))
+        default:
+            return arr
+    }
+}
+
 type BetterwareProductCardProps = {
     product: Product
     whatsappDigits: string
@@ -149,6 +165,8 @@ export default function BetterwareClientPage({ products, bazarcitoWhatsappNumber
         )?.category
         return christmasCategory || 'Todos'
     })
+    const [pagination, setPagination] = useState({ key: '', count: 15 })
+    const [pinnedCategory, setPinnedCategory] = useState<string | null>(null)
     const searchDebounceRef = useRef<number | null>(null)
 
     useEffect(() => {
@@ -183,35 +201,60 @@ export default function BetterwareClientPage({ products, bazarcitoWhatsappNumber
         }, 300)
     }
 
+    const handleCategoryChange = (value: string) => {
+        setSelectedCategory(value)
+        setPinnedCategory(null)
+        setPagination({ key: `${value}|${rawSearchQuery}|${sortOrder}`, count: 15 })
+    }
+
     const categories = useMemo(() => {
         const set = new Set(products.map((product) => product.category || 'Otros'))
         return ['Todos', ...Array.from(set).sort((a, b) => a.localeCompare(b, 'es'))]
     }, [products])
 
-    const filteredProducts = useMemo(() => {
-        const filtered = products.filter((product) => {
-            const matchesCategory = selectedCategory === 'Todos' || product.category === selectedCategory
-            const matchesSearch = !searchQuery || [product.name, product.description, product.category]
-                .some((value) => value.toLowerCase().includes(searchQuery))
+    const baseFilteredProducts = useMemo(() => products.filter((product) => {
+        return !searchQuery || [product.name, product.description, product.category]
+            .some((value) => value.toLowerCase().includes(searchQuery))
+    }), [products, searchQuery])
 
-            return matchesCategory && matchesSearch
-        })
+    const allSortedProducts = useMemo(
+        () => sortProductsByOrder(baseFilteredProducts, sortOrder),
+        [baseFilteredProducts, sortOrder],
+    )
 
-        return [...filtered].sort((a, b) => {
-            switch (sortOrder) {
-                case 'az':
-                    return a.name.localeCompare(b.name, 'es')
-                case 'za':
-                    return b.name.localeCompare(a.name, 'es')
-                case 'price_asc':
-                    return parsePrice(a.price) - parsePrice(b.price)
-                case 'price_desc':
-                    return parsePrice(b.price) - parsePrice(a.price)
-                default:
-                    return 0
+    const isExpanded = pinnedCategory !== null
+
+    const paginationKey = `${pinnedCategory ?? selectedCategory}|${rawSearchQuery}|${sortOrder}`
+    const visibleCount = isExpanded || selectedCategory === 'Todos'
+        ? pagination.key === paginationKey ? pagination.count : 15
+        : Number.POSITIVE_INFINITY
+
+    const { visibleProducts, resultCount, hasMoreProducts } = useMemo(() => {
+        if (isExpanded && pinnedCategory) {
+            const pinned = allSortedProducts.filter((product) => product.category === pinnedCategory)
+            const others = allSortedProducts.filter((product) => product.category !== pinnedCategory)
+            return {
+                visibleProducts: [...pinned, ...others.slice(0, visibleCount)],
+                resultCount: allSortedProducts.length,
+                hasMoreProducts: others.length > visibleCount,
             }
-        })
-    }, [products, searchQuery, selectedCategory, sortOrder])
+        }
+
+        if (selectedCategory === 'Todos') {
+            return {
+                visibleProducts: allSortedProducts.slice(0, visibleCount),
+                resultCount: allSortedProducts.length,
+                hasMoreProducts: allSortedProducts.length > visibleCount,
+            }
+        }
+
+        const categoryProducts = allSortedProducts.filter((product) => product.category === selectedCategory)
+        return {
+            visibleProducts: categoryProducts,
+            resultCount: categoryProducts.length,
+            hasMoreProducts: true,
+        }
+    }, [allSortedProducts, isExpanded, pinnedCategory, selectedCategory, visibleCount])
 
     const whatsappDigits = bazarcitoWhatsappNumber.replace(/\D/g, '')
     const whatsappHref = whatsappDigits
@@ -250,7 +293,7 @@ export default function BetterwareClientPage({ products, bazarcitoWhatsappNumber
                     onSortChange={setSortOrder}
                     categories={categories}
                     categoryValue={selectedCategory}
-                    onCategoryChange={setSelectedCategory}
+                    onCategoryChange={handleCategoryChange}
                     primary={theme.primary}
                     textColor={theme.text}
                     backgroundColor={theme.surface}
@@ -269,8 +312,8 @@ export default function BetterwareClientPage({ products, bazarcitoWhatsappNumber
                     id="productos"
                     title="Productos"
                     description={
-                        filteredProducts.length > 0
-                            ? `${filteredProducts.length} ${filteredProducts.length === 1 ? 'producto disponible' : 'productos disponibles'}`
+                        resultCount > 0
+                            ? `${resultCount} ${resultCount === 1 ? 'producto disponible' : 'productos disponibles'}`
                             : rawSearchQuery
                                 ? `Sin resultados para "${rawSearchQuery}"`
                                 : 'Catálogo en actualización'
@@ -291,7 +334,7 @@ export default function BetterwareClientPage({ products, bazarcitoWhatsappNumber
                             </a>
                         ) : null
                     }
-                    items={filteredProducts}
+                    items={visibleProducts}
                     getItemKey={(product) => product.id}
                     renderItem={(product) => (
                         <BetterwareProductCard
@@ -306,12 +349,20 @@ export default function BetterwareClientPage({ products, bazarcitoWhatsappNumber
                             : 'No hay productos disponibles por el momento.'
                     }
                     footer={
-                        selectedCategory !== 'Todos' ? (
+                        hasMoreProducts ? (
                             <button
                                 type="button"
                                 className="rounded-full px-6 py-2.5 text-sm font-semibold shadow-sm transition hover:brightness-95"
                                 style={{ backgroundColor: theme.primary, color: theme.text }}
-                                onClick={() => setSelectedCategory('Todos')}
+                                onClick={() => {
+                                    if (!isExpanded && selectedCategory !== 'Todos') {
+                                        setPinnedCategory(selectedCategory)
+                                        setSelectedCategory('Todos')
+                                        return
+                                    }
+
+                                    setPagination({ key: paginationKey, count: visibleCount + 15 })
+                                }}
                             >
                                 Ver más
                             </button>
