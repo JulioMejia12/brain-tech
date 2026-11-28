@@ -138,6 +138,6 @@ export function openProductWhatsApp(options: ProductWhatsAppUrlOptions) {
     const url = buildProductWhatsAppUrl(options)
     if (!url) return false
 
-    window.open(url, '_blank')
+    window.open(url, '_blank', 'noopener,noreferrer')
     return true
 }

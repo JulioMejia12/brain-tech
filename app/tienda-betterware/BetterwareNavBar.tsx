@@ -9,21 +9,32 @@ export type BetterwareNavBarProps = {
     title?: string
     logo?: string
     hideOnMobile?: boolean
+    storeBasePath?: string
+    query?: string
+    onQueryChange?: (value: string) => void
 }
 
 export default function BetterwareNavBar({
-    textColor = '#fff',
-    backgroundColor = '#4C2365',
+    textColor = '#0F172A',
+    backgroundColor = '#06B6D4',
     title = 'Tienda Betterware',
     logo,
     hideOnMobile = false,
+    storeBasePath,
+    query: controlledQuery,
+    onQueryChange,
 }: BetterwareNavBarProps) {
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
-    const query = searchParams.get('q') || ''
+    const query = controlledQuery ?? searchParams.get('q') ?? ''
 
     const handleQueryChange = (value: string) => {
+        if (onQueryChange) {
+            onQueryChange(value)
+            return
+        }
+
         const params = new URLSearchParams(searchParams.toString())
 
         if (value.trim()) {
@@ -32,8 +43,9 @@ export default function BetterwareNavBar({
             params.delete('q')
         }
 
-        const newPath = `${pathname}${params.toString() ? `?${params.toString()}` : ''}`
-        router.replace(newPath, { scroll: false })
+        const basePath = storeBasePath || pathname
+        const newPath = `${basePath}${params.toString() ? `?${params.toString()}` : ''}`
+        router.push(newPath, { scroll: false })
     }
 
     return (
@@ -46,6 +58,7 @@ export default function BetterwareNavBar({
             query={query}
             onQueryChange={handleQueryChange}
             hideOnMobile={hideOnMobile}
+            showAvatar
         />
     )
 }

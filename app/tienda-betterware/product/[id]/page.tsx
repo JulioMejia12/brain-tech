@@ -2,13 +2,22 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { getBazarcitoProductById } from '../../../lib/products'
-import { betterwareTheme } from '../../../lib/storeTheme'
+import { cache } from 'react'
+import { FiHome, FiMenu, FiPhone, FiStar } from 'react-icons/fi'
+import BetterwareFooter from '../BetterwareFooter'
+import BetterwareNavBar from '../BetterwareNavBar'
+import MobileMenu from '../../components/layout/MobileMenu'
+import ProductWhatsAppButton from '../../components/catalog/ProductWhatsAppButton'
+import ProductWhatsAppShareButton from '../../components/catalog/ProductWhatsAppShareButton'
+import { getBetterwareProductById, getBetterwareStoreConfig } from '../../storeConfig'
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+export const revalidate = 300
+
+const getProduct = cache((id: string) => getBetterwareProductById(id))
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://brain-tech-kappa.vercel.app'
+const store = getBetterwareStoreConfig()
+const theme = store.theme
 
 const toAbsoluteUrl = (value: string) => {
     if (!value) return siteUrl
@@ -31,23 +40,23 @@ const guessImageType = (url: string) => {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params
-    const product = await getBazarcitoProductById(id)
+    const product = await getProduct(id)
 
     if (!product) {
         return {
             metadataBase: new URL(siteUrl),
             title: 'Producto no encontrado',
-            description: 'Producto no encontrado en Tienda Betterware',
+            description: `Producto no encontrado en ${store.name}`,
         }
     }
 
-    const productUrl = `${siteUrl}/tienda-betterware/product/${product.id}`
+    const productUrl = `${siteUrl}${store.storeBasePath}/product/${product.id}`
     const imageUrl = toAbsoluteUrl(product.image)
     const shareImageUrl = toShareImageUrl(product.image)
     const imageType = shareImageUrl !== imageUrl ? 'image/jpeg' : guessImageType(imageUrl)
     const description =
         product.description?.trim() ||
-        `${product.name} - Disponible en Tienda Betterware por ${product.price}`
+        `${product.name} - Disponible en ${store.name} por ${product.price}`
 
     return {
         metadataBase: new URL(siteUrl),
@@ -60,7 +69,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
             type: 'website',
             locale: 'es_MX',
             url: productUrl,
-            siteName: 'Tienda Betterware',
+            siteName: store.name,
             title: product.name,
             description,
             images: [
@@ -91,7 +100,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 export default async function BetterwareProductPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
-    const product = await getBazarcitoProductById(id)
+    const product = await getProduct(id)
 
     if (!product) notFound()
 
@@ -99,91 +108,134 @@ export default async function BetterwareProductPage({ params }: { params: Promis
         product.promotionPrice != null &&
         String(product.promotionPrice).trim() !== '' &&
         String(product.promotionPrice) !== String(product.price)
+    const whatsappDigits = store.phone.replace(/\D/g, '')
+    const whatsappHref = whatsappDigits
+        ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(`Hola, me interesa el producto ${product.name} de ${store.name}.`)}`
+        : null
 
     return (
-        <main
-            className="min-h-screen px-4 py-10"
-            style={{ backgroundColor: betterwareTheme.background, color: betterwareTheme.text }}
-        >
-            <div
-                className="mx-auto max-w-4xl overflow-hidden rounded-3xl border"
-                style={{
-                    backgroundColor: betterwareTheme.secondary,
-                    borderColor: betterwareTheme.border,
-                }}
-            >
-                <div className="relative h-80" style={{ backgroundColor: betterwareTheme.primary }}>
-                    <Image
-                        src={product.image}
-                        alt={product.name}
-                        fill
-                        unoptimized
-                        style={{ objectFit: 'contain' }}
-                    />
-                </div>
-                <div className="p-6">
-                    <p
-                        className="mb-2 text-sm font-semibold uppercase tracking-wide"
-                        style={{ color: betterwareTheme.mutedText }}
-                    >
-                        {product.category}
-                    </p>
-                    <h1 className="text-3xl font-extrabold mb-3" style={{ color: betterwareTheme.text }}>
-                        {product.name}
-                    </h1>
-                    {hasPromotion ? (
-                        <div className="mb-4">
-                            <div
-                                className="text-sm line-through"
-                                style={{ color: betterwareTheme.mutedText }}
-                            >
-                                {product.price}
+        <div className="flex min-h-screen flex-col" style={{ backgroundColor: theme.pageBg, color: theme.text }}>
+            <BetterwareNavBar backgroundColor={theme.pageBg} textColor={theme.text} title={store.name} logo={store.logo} storeBasePath={store.storeBasePath} />
+            <main className="flex-1 px-4 py-8 pb-24 sm:px-6 sm:pb-10">
+                <div
+                    className="mx-auto max-w-5xl overflow-hidden rounded-3xl border"
+                    style={{ backgroundColor: theme.cardBg, borderColor: theme.border }}
+                >
+                    <div className="relative h-80 sm:h-[28rem]" style={{ backgroundColor: theme.pageBg }}>
+                        {product.image ? (
+                            <Image
+                                src={product.image}
+                                alt={product.name}
+                                fill
+                                unoptimized
+                                style={{ objectFit: 'contain' }}
+                            />
+                        ) : (
+                            <div className="flex h-full items-center justify-center text-sm" style={{ color: theme.mutedText }}>
+                                Imagen no disponible
                             </div>
-                            <div
-                                className="text-xl font-semibold"
-                                style={{ color: betterwareTheme.text }}
-                            >
-                                {product.promotionPrice}
-                            </div>
-                        </div>
-                    ) : (
-                        <p
-                            className="text-xl font-semibold mb-4"
-                            style={{ color: betterwareTheme.text }}
-                        >
-                            {product.price}
+                        )}
+                    </div>
+                    <div className="p-6 sm:p-8">
+                        <p className="mb-2 text-sm font-semibold uppercase tracking-wide" style={{ color: theme.mutedText }}>
+                            {product.category || 'Sin categoría'}
                         </p>
-                    )}
-                    <p className="leading-7 mb-4" style={{ color: betterwareTheme.mutedText }}>
-                        {product.description}
-                    </p>
-                    {product.details && product.details.length > 0 ? (
-                        <div className="mb-4">
-                            <h2
-                                className="mb-2 text-sm font-semibold"
-                                style={{ color: betterwareTheme.text }}
+                        <h1 className="mb-3 text-3xl font-extrabold" style={{ color: theme.text }}>
+                            {product.name}
+                        </h1>
+                        {hasPromotion ? (
+                            <div className="mb-4">
+                                <div className="text-sm line-through" style={{ color: theme.mutedText }}>
+                                    {product.price}
+                                </div>
+                                <div className="text-2xl font-bold" style={{ color: theme.text }}>
+                                    {product.promotionPrice}
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="mb-4 text-2xl font-bold" style={{ color: theme.text }}>
+                                {product.price}
+                            </p>
+                        )}
+                        <p className="mb-6 leading-7" style={{ color: theme.mutedText }}>
+                            {product.description?.trim() || 'Este producto no tiene descripción disponible por el momento.'}
+                        </p>
+                        {product.details && product.details.length > 0 ? (
+                            <div className="mb-6">
+                                <h2 className="mb-2 text-sm font-semibold" style={{ color: theme.text }}>
+                                    Detalles
+                                </h2>
+                                <ul className="space-y-1 text-sm" style={{ color: theme.mutedText }}>
+                                    {product.details.map((detail, index) => (
+                                        <li key={`${detail.label}-${detail.value}-${index}`} className="flex gap-2">
+                                            <span className="font-semibold" style={{ color: theme.text }}>{detail.label}:</span>
+                                            <span>{detail.value}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ) : null}
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <ProductWhatsAppShareButton
+                                product={product}
+                                label="Compartir"
+                                storeBasePath={store.storeBasePath}
+                                productPath="detail"
+                                storeName={store.name}
+                                className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
+                                style={{ color: theme.brand, borderColor: theme.brand, backgroundColor: theme.cardBg }}
+                            />
+                            {whatsappDigits ? (
+                                <ProductWhatsAppButton
+                                    product={product}
+                                    whatsappNumber={whatsappDigits}
+                                    storeBasePath={store.storeBasePath}
+                                    productPath="detail"
+                                    label="Pedir"
+                                    className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
+                                    style={{ backgroundColor: theme.brand, color: theme.onBrand }}
+                                />
+                            ) : (
+                                <span className="text-sm" style={{ color: theme.mutedText }}>
+                                    WhatsApp no disponible por el momento.
+                                </span>
+                            )}
+                            <Link
+                                href={store.storeBasePath}
+                                className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition hover:brightness-95"
+                                style={{ color: theme.text, borderColor: theme.border, backgroundColor: theme.cardBg }}
                             >
-                                Detalles
-                            </h2>
-                            <ul className="space-y-1 text-sm" style={{ color: betterwareTheme.mutedText }}>
-                                {product.details.map((detail, index) => (
-                                    <li key={`${detail.label}-${index}`} className="flex gap-2">
-                                        <span className="font-semibold">{detail.label}:</span>
-                                        <span>{detail.value}</span>
-                                    </li>
-                                ))}
-                            </ul>
+                                Ver más productos
+                            </Link>
                         </div>
-                    ) : null}
-                    <Link
-                        href="/tienda-betterware"
-                        className="inline-block mt-3 text-sm font-semibold hover:brightness-110"
-                        style={{ color: betterwareTheme.text }}
-                    >
-                        Ver más productos
-                    </Link>
+                    </div>
                 </div>
-            </div>
-        </main>
+            </main>
+            <BetterwareFooter
+                backgroundColor={theme.surface}
+                textColor={theme.onBrand}
+                mutedTextColor="rgba(255,255,255,0.85)"
+                borderColor="rgba(255,255,255,0.2)"
+            />
+            <MobileMenu.Root
+                primary={theme.brand}
+                backgroundColor={theme.cardBg}
+                textColor={theme.text}
+                inactiveTextColor={theme.mutedText}
+                activeTextColor={theme.onBrand}
+            >
+                <MobileMenu.Item id="productos" label="Productos" icon={<FiHome className="h-6 w-6" />} href={store.storeBasePath} />
+                <MobileMenu.Item id="nosotros" label="Nosotros" icon={<FiMenu className="h-6 w-6" />} href={`${store.storeBasePath}#info`} />
+                <MobileMenu.Item id="promos" label="Promos" icon={<FiStar className="h-6 w-6" />} href={`${store.storeBasePath}#promos`} />
+                <MobileMenu.Item
+                    id="contacto"
+                    label="Contáctanos"
+                    icon={<span className="rounded-full bg-[#25D366] p-1 text-white"><FiPhone className="h-4 w-4" /></span>}
+                    href={whatsappHref ?? undefined}
+                    external
+                />
+            </MobileMenu.Root>
+        </div>
     )
 }

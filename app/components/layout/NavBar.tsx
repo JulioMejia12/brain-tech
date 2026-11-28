@@ -11,8 +11,9 @@ type Props = {
     query?: string
     onQueryChange?: (value: string) => void
     hideOnMobile?: boolean
+    showAvatar?: boolean
 }
-const NavBar = ({ logo, title, primary, textColor, textColorLogo, query = '', onQueryChange, hideOnMobile = false }: Props) => {
+const NavBar = ({ logo, title, primary, textColor, textColorLogo, query = '', onQueryChange, hideOnMobile = false, showAvatar = true }: Props) => {
     const handleQueryChange = (value: string) => {
         if (onQueryChange) onQueryChange(value)
     }
@@ -59,10 +60,11 @@ const NavBar = ({ logo, title, primary, textColor, textColorLogo, query = '', on
                         </div>
                     </nav>
                 </div>
-                <div className="flex items-center gap-3">
-                    {/* Avatar / account menu */}
-                    <Avatar src="/logo.png" name="Cuenta" />
-                </div>
+                {showAvatar ? (
+                    <div className="flex items-center gap-3">
+                        <Avatar name="Cuenta" />
+                    </div>
+                ) : null}
             </div>
         </header>
     )

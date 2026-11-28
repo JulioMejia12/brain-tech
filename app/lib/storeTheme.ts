@@ -1,11 +1,15 @@
 export type StoreTheme = {
-    background: string
+    pageBg: string
+    surface: string
+    cardBg: string
     text: string
     mutedText: string
-    primary: string
-    secondary: string
-    surface: string
     border: string
+    brand: string
+    brandStrong: string
+    onBrand: string
+    accent: string
+    chip: string
 }
 
 // export const betterwareTheme: StoreTheme = {
@@ -39,11 +43,15 @@ export type StoreTheme = {
 // }
 
 export const betterwareTheme: StoreTheme = {
-    background: '#06b6d4',       // Azul turquesa vibrante para el fondo general
-    text: '#1F2937',             // Texto oscuro principal (títulos, precios y botones sobre blanco)
-    mutedText: '#4B5563',        // Texto gris medio (descripción, medidas y material)
-    primary: '#fff',             // Blanco limpio para elementos/botones destacados sobre turquesa
-    secondary: '#0891b2',        // Turquesa más profundo para hovers, acentos o botón principal
-    surface: '#FFFFFF',          // Fondo blanco para el bloque inferior de información de la card
-    border: '#E5E7EB',           // Borde gris claro para divisores y contornos sutiles
+    pageBg: '#06B6D4',      // Fondo general de página
+    surface: '#0E7490',     // Secciones/contraste
+    cardBg: '#FFFFFF',      // Tarjetas y paneles
+    text: '#0F172A',        // Texto principal
+    mutedText: '#475569',   // Texto secundario
+    border: '#67E8F9',      // Bordes/sutiles
+    brand: '#0891B2',       // Acción/marca principal
+    brandStrong: '#0E7490', // Marca fuerte/hover
+    onBrand: '#FFFFFF',     // Texto sobre marca
+    accent: '#CFFAFE',      // Acento suave
+    chip: '#CFFAFE',        // Badges
 };

@@ -36,8 +36,19 @@ export async function GET(req: NextRequest, ctx: RouteContext) {
         }
 
         const numericId = result.value
+        const url = new URL(req.url)
+        const negocioIdParam = url.searchParams.get('negocioId')
+        if (negocioIdParam != null && Number.isNaN(Number(negocioIdParam))) {
+            return jsonError('negocioId must be a valid number', 400)
+        }
+
         const product = await prisma.product.findUnique({ where: { id: numericId }, include: { category: true } })
         if (!product) return jsonError(`Product with id=${numericId} not found`, 404)
+
+        if (negocioIdParam != null && Number(product.negocioId) !== Number(negocioIdParam)) {
+            return jsonError(`Product with id=${numericId} not found`, 404)
+        }
+
         return NextResponse.json({ data: product })
     } catch (error: unknown) {
         logError('Get product by id error:', error)

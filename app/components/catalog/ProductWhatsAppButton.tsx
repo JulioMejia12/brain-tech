@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
 import type { Product } from '../../lib/products'
 import {
@@ -20,6 +20,7 @@ export type ProductWhatsAppButtonProps = {
     label?: string
     showIcon?: boolean
     className?: string
+    style?: CSSProperties
 }
 
 const defaultClassName =
@@ -35,6 +36,7 @@ export default function ProductWhatsAppButton({
     label = 'Pedir',
     showIcon = true,
     className = defaultClassName,
+    style,
 }: ProductWhatsAppButtonProps) {
     const [requesting, setRequesting] = useState(false)
     const hasWhatsApp = Boolean(getWhatsAppDigits(whatsappNumber))
@@ -65,6 +67,7 @@ export default function ProductWhatsAppButton({
             onClick={handleRequest}
             disabled={!hasWhatsApp || requesting}
             className={className}
+            style={style}
             title="Abre el chat de WhatsApp para pedir este producto"
             aria-label="Pedir por WhatsApp: abre el chat de WhatsApp"
         >

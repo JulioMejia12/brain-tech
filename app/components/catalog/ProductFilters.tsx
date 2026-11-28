@@ -177,11 +177,11 @@ export function ProductFiltersSort({ label = 'Ordenar por', className = '' }: Pr
                                     ? 'shadow-[0_8px_20px_rgba(0,0,0,0.2)]'
                                     : 'bg-white text-gray-700 hover:bg-gray-50'
                             }`}
-                            style={
-                                active
-                                    ? { background: primary, color: textColor ?? '#fff' }
-                                    : { border: `1px solid ${borderColor}` }
-                            }
+                                style={
+                                    active
+                                        ? { background: primary, color: '#FFFFFF', border: `1px solid ${primary}` }
+                                        : { border: `1px solid ${borderColor}` }
+                                }
                         >
                             {option.label}
                         </button>

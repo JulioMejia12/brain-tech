@@ -10,8 +10,10 @@ export function revalidateProductPaths(id: number | string) {
     revalidatePath(`/cremeria/product/${productId}`)
     revalidatePath(`/cremeria/products/${productId}`)
     revalidatePath(`/share/product/${productId}`)
+    revalidatePath(`/tienda-betterware/product/${productId}`)
 
     revalidatePath('/bazarcito')
     revalidatePath('/marron')
     revalidatePath('/cremeria')
+    revalidatePath('/tienda-betterware')
 }

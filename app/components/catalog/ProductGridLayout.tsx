@@ -16,7 +16,6 @@ export type ProductGridLayoutProps<T> = {
     footer?: ReactNode
     textColor?: string
     mutedTextColor?: string
-    backgroundColor?: string
     borderColor?: string
     className?: string
     headerClassName?: string
@@ -38,7 +37,6 @@ export default function ProductGridLayout<T>({
     footer,
     textColor,
     mutedTextColor,
-    backgroundColor,
     borderColor,
     className,
     headerClassName,
@@ -48,7 +46,6 @@ export default function ProductGridLayout<T>({
     emptyClassName,
 }: ProductGridLayoutProps<T>) {
     const customColorsStyle = {
-        ...(backgroundColor ? { backgroundColor } : {}),
         ...(textColor ? { color: textColor } : {}),
     }
 
