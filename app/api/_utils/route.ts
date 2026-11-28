@@ -2,11 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export type RequestLike = Request | NextRequest
 
-export type RouteParams = Record<string, string | undefined>
+export type RouteParams = Record<string, string | string[] | undefined>
 
 export type RouteContext = {
-    params?: Promise<RouteParams> | RouteParams
-} | undefined
+    params: Promise<RouteParams>
+}
 
 export async function getRouteParam(ctx: RouteContext, key: string, req: RequestLike) {
     const params = await ctx?.params
