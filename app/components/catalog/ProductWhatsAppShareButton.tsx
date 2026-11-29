@@ -11,7 +11,7 @@ import ButtonSpinner from '../ui/ButtonSpinner'
 
 export type ProductWhatsAppShareButtonProps = {
     product: ShareableProduct
-    storeBasePath?: string
+    storeBasePath: string
     shareBaseUrl?: string
     productPath?: 'detail' | 'store'
     includePreview?: boolean

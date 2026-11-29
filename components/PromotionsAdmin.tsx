@@ -23,6 +23,12 @@ type NegocioOption = {
     slug: string
 }
 
+function formatPromotionPrice(price?: string) {
+    if (!price) return ''
+    const trimmed = price.trim()
+    return trimmed.startsWith('$') ? trimmed : `$${trimmed}`
+}
+
 export default function PromotionsAdmin({ className = '' }: { className?: string }) {
     const auth = useAuth()
     const isAdmin = Boolean(auth.user?.role?.name && String(auth.user.role.name).toLowerCase() === 'admin')
@@ -181,7 +187,7 @@ export default function PromotionsAdmin({ className = '' }: { className?: string
                             </div>
                             <div className="flex-1">
                                 <div className="font-semibold">{it.name}</div>
-                                <div className="text-xs text-gray-600">{it.specialPrice ? `Precio: ${it.specialPrice}` : ''}</div>
+                                <div className="text-xs text-gray-600">{it.specialPrice ? `Precio: ${formatPromotionPrice(it.specialPrice)}` : ''}</div>
                             </div>
                             <div className="flex gap-2">
                                 <button onClick={() => openEdit(it)} className="p-2 rounded bg-yellow-200 hover:bg-yellow-300">

@@ -4,12 +4,13 @@ import type { CSSProperties } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
 import { FiHome, FiMenu, FiPhone, FiStar } from 'react-icons/fi'
 import type { Product } from '../lib/products'
+import { getWhatsAppDigits } from '../lib/productWhatsApp'
 import ProductGridLayout from '../components/catalog/ProductGridLayout'
 import ProductFilters from '../components/catalog/ProductFilters'
 import PromotionsSection from '../components/catalog/PromotionsSection'
+import StorefrontProductCard from '../components/catalog/StorefrontProductCard'
 import BetterwareNavBar from './BetterwareNavBar'
 import BetterwareFooter from './BetterwareFooter'
-import BetterwareProductCard from './BetterwareProductCard'
 import MobileMenu from '../components/layout/MobileMenu'
 import type { BetterwareStoreConfig } from './storeConfig'
 import { useProductCatalog } from './useProductCatalog'
@@ -36,7 +37,7 @@ export default function BetterwareClientPage({ products, store }: Props) {
         handleLoadMore,
     } = useProductCatalog(products)
 
-    const whatsappDigits = store.phone.replace(/\D/g, '')
+    const whatsappDigits = getWhatsAppDigits(store.phone)
     const whatsappHref = whatsappDigits
         ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(`Hola, me interesan los productos de ${store.name}.`)}`
         : null
@@ -125,12 +126,10 @@ export default function BetterwareClientPage({ products, store }: Props) {
                     items={visibleProducts}
                     getItemKey={(product) => product.id}
                     renderItem={(product) => (
-                        <BetterwareProductCard
+                        <StorefrontProductCard
                             product={product}
-                            whatsappDigits={whatsappDigits}
+                            store={store}
                             theme={theme}
-                            storeBasePath={store.storeBasePath}
-                            storeName={store.name}
                         />
                     )}
                     emptyMessage={

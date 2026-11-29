@@ -36,14 +36,12 @@ export function buildProductShareUrl(
         !browserOrigin || isLocalhost
             ? options.shareBaseUrl || DEFAULT_SHARE_BASE_URL
             : browserOrigin
-    const storeBasePath = options.storeBasePath || '/bazarcito'
-    const normalizedStore = storeBasePath.replace(/^\//, '') || 'bazarcito'
-    const useStoreDetailRoute = normalizedStore === 'marron' || normalizedStore === 'cremeria'
+    const storeBasePath = (options.storeBasePath || '/').replace(/\/$/, '')
     const productPath = options.productPath ?? 'detail'
     const path =
         productPath === 'store'
             ? storeBasePath || '/'
-            : `${useStoreDetailRoute ? `/${normalizedStore}` : storeBasePath}/product/${product.id}`
+            : `${storeBasePath}/product/${product.id}`
     const url = new URL(path, baseUrl)
 
     url.searchParams.set('utm_source', 'whatsapp')

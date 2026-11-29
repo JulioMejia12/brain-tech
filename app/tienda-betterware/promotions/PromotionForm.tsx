@@ -67,7 +67,10 @@ export default function PromotionForm() {
             </div>
             <div>
                 <label className="block text-sm font-medium text-gray-700">Precio especial</label>
-                <input value={specialPrice} onChange={(e) => setSpecialPrice(e.target.value)} className="mt-1 block w-full rounded border-gray-300 px-3 py-2 shadow-sm" />
+                <div className="mt-1 flex items-center rounded border border-gray-300 shadow-sm">
+                    <span className="px-3 text-sm text-gray-700">$</span>
+                    <input value={specialPrice} onChange={(e) => setSpecialPrice(e.target.value.replace(/^\$/, '').trim())} className="w-full border-0 px-0 py-2 shadow-sm outline-none" inputMode="decimal" />
+                </div>
             </div>
             <div>
                 <label className="block text-sm font-medium text-gray-700">Orientación</label>

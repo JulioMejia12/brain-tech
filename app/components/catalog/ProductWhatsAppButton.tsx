@@ -13,7 +13,7 @@ import ButtonSpinner from '../ui/ButtonSpinner'
 export type ProductWhatsAppButtonProps = {
     product: Product
     whatsappNumber: string
-    storeBasePath?: string
+    storeBasePath: string
     shareBaseUrl?: string
     productPath?: 'detail' | 'store'
     includePreview?: boolean
@@ -29,7 +29,7 @@ const defaultClassName =
 export default function ProductWhatsAppButton({
     product,
     whatsappNumber,
-    storeBasePath = '/bazarcito',
+    storeBasePath,
     shareBaseUrl,
     productPath = 'detail',
     includePreview,

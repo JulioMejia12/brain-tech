@@ -1,14 +1,10 @@
-import { betterwareTheme, pinkTheme, type StoreTheme } from '../lib/storeTheme'
+import type { StorefrontConfig } from '../lib/storefrontConfig'
+import { betterwareTheme, type StoreTheme } from '../lib/storeTheme'
 
 export type BetterwareTheme = StoreTheme
 
-export type BetterwareStoreConfig = {
+export type BetterwareStoreConfig = StorefrontConfig & {
     slug: 'betterware'
-    name: string
-    slogan?: string
-    negocioId: string
-    phone: string
-    storeBasePath: string
     logo: string
     theme: BetterwareTheme
 }

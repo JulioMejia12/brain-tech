@@ -59,6 +59,12 @@ function joinClasses(...classes: Array<string | false | null | undefined>) {
     return classes.filter(Boolean).join(' ')
 }
 
+function formatPromotionPrice(price?: string) {
+    if (!price) return ''
+    const trimmed = price.trim()
+    return trimmed.startsWith('$') ? trimmed : `$${trimmed}`
+}
+
 export default function PromotionsSlider({
     items,
     negocioId = 1,
@@ -235,7 +241,7 @@ export default function PromotionsSlider({
         const promoName = slide.title || 'esta promoción'
         const lines = [
             `Hola, me interesa ${promoName} de ${storeLabel}.`,
-            slide.price ? `Precio: ${slide.price}` : null,
+            slide.price ? `Precio: ${formatPromotionPrice(slide.price)}` : null,
             slide.description ? `Detalle: ${slide.description}` : null,
             '',
             `Imagen: ${slide.src}`,
@@ -336,7 +342,7 @@ export default function PromotionsSlider({
                                                     !textColor && 'text-[var(--primary)]',
                                                 )}
                                             >
-                                                {slide.price}
+                                                {formatPromotionPrice(slide.price)}
                                             </p>
                                         )}
                                     </div>

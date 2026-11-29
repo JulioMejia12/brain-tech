@@ -11,6 +11,7 @@ import ProductWhatsAppButton from '../../../components/catalog/ProductWhatsAppBu
 import ProductWhatsAppShareButton from '../../../components/catalog/ProductWhatsAppShareButton'
 import { getBetterwareStoreConfig } from '../../storeConfig'
 import { getBetterwareProductById } from '../../services/products'
+import { getWhatsAppDigits } from '../../../lib/productWhatsApp'
 
 export const revalidate = 300
 
@@ -109,7 +110,7 @@ export default async function BetterwareProductPage({ params }: { params: Promis
         product.promotionPrice != null &&
         String(product.promotionPrice).trim() !== '' &&
         String(product.promotionPrice) !== String(product.price)
-    const whatsappDigits = store.phone.replace(/\D/g, '')
+    const whatsappDigits = getWhatsAppDigits(store.phone)
     const whatsappHref = whatsappDigits
         ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(`Hola, me interesa el producto ${product.name} de ${store.name}.`)}`
         : null
