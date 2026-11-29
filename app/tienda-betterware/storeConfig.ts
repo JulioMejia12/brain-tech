@@ -1,4 +1,4 @@
-import { betterwareTheme, type StoreTheme } from '../lib/storeTheme'
+import { betterwareTheme, pinkTheme, type StoreTheme } from '../lib/storeTheme'
 import { getStoreProductById, getStoreProductsByNegocioId } from '../lib/products'
 
 export type BetterwareTheme = StoreTheme
@@ -21,15 +21,15 @@ if (process.env.NODE_ENV !== 'production' && !betterwarePhone) {
 
 export const betterwareStoreConfig: BetterwareStoreConfig = {
     slug: 'betterware',
-    name: 'Marron',
-    slogan: 'Tendencias y hogar',
+    name: 'Bazarcito online',
+    slogan: 'Betterware, Tupperware y mas ...',
     negocioId: process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID || process.env.BETTERWARE_NEGOCIO_ID || '1',
     phone: betterwarePhone,
     storeBasePath: '/tienda-betterware',
     logo: '/logoBazar.png',
     theme: {
-        ...betterwareTheme,
-        chip: betterwareTheme.chip ?? betterwareTheme.accent,
+        ...pinkTheme,
+        chip: pinkTheme.chip ?? pinkTheme.accent,
     },
 }
 

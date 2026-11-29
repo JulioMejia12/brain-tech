@@ -55,3 +55,17 @@ export const betterwareTheme: StoreTheme = {
     accent: '#CFFAFE',      // Acento suave
     chip: '#CFFAFE',        // Badges
 };
+
+export const pinkTheme: StoreTheme = {
+    pageBg: '#ff81e3',      // Rosa vibrante principal para el fondo general
+    surface: '#db2777',     // Magenta profundo para secciones de contraste (ej. headers o banners)
+    cardBg: '#FFFFFF',      // Blanco puro para tarjetas y paneles de producto
+    text: '#0F172A',        // Texto oscuro principal (títulos y precios sobre blanco)
+    mutedText: '#475569',   // Texto secundario (descripción y detalles)
+    border: '#ffb6ef',      // Rosa claro pastel para bordes y divisores sutiles
+    brand: '#e649c3',       // Rosa intenso para botones de acción ("Pedir")
+    brandStrong: '#c0269e', // Magenta oscuro para estado hover y énfasis fuerte
+    onBrand: '#FFFFFF',     // Texto blanco sobre los botones de marca
+    accent: '#ffe3f8',      // Rosa ultra suave para fondos destacados secundarios
+    chip: '#ffb6ef',        // Tu tono rosa pastel claro para badges y etiquetas
+};
