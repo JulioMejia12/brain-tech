@@ -37,6 +37,14 @@ function getAllowedNegocioFromContext(siteContext?: string) {
         )
     }
 
+    if (siteContext === 'tienda-betterware') {
+        return (
+            process.env.BETTERWARE_NEGOCIO_ID ||
+            process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID ||
+            '4'
+        )
+    }
+
     return undefined
 }
 

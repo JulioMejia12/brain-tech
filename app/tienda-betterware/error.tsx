@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { betterwareTheme, pinkTheme } from '../lib/storeTheme'
+import { betterwareTheme } from '../lib/storeTheme'
 
 export default function BetterwareError({
     error,
@@ -14,7 +14,7 @@ export default function BetterwareError({
         console.error(error)
     }, [error])
 
-    const t = pinkTheme
+    const t = betterwareTheme
 
     return (
         <div className="flex min-h-screen items-center justify-center px-6" style={{ backgroundColor: t.pageBg, color: t.text }}>

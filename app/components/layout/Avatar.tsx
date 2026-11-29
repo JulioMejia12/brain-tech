@@ -50,7 +50,8 @@ export default function Avatar({ src, name = 'Cuenta', items }: Props) {
         const isAdmin = String(auth.user?.role?.name || '').toLowerCase() === 'admin'
         const isMarronPath = currentPath.startsWith('/marron')
         const isCremeriaPath = currentPath.startsWith('/cremeria')
-        const adminBasePath = isMarronPath ? '/marron' : isCremeriaPath ? '/cremeria' : '/bazarcito'
+        const isBetterwarePath = currentPath.startsWith('/tienda-betterware')
+        const adminBasePath = isMarronPath ? '/marron' : isCremeriaPath ? '/cremeria' : isBetterwarePath ? '/tienda-betterware' : '/bazarcito'
         if (isAdmin) defaultItems.push({ label: 'Agregar productos', href: `${adminBasePath}/products/new` })
         if (isAdmin) defaultItems.push({ label: 'Crear promociones', href: `${adminBasePath}/promotions/new` })
         if (isAdmin) defaultItems.push({ label: 'Subir catalogo', href: `${adminBasePath}/catalog` })
@@ -81,9 +82,11 @@ export default function Avatar({ src, name = 'Cuenta', items }: Props) {
         ? '/marron'
         : currentPath.startsWith('/cremeria')
             ? '/cremeria'
-            : currentPath.startsWith('/bazarcito')
-                ? '/bazarcito'
-                : '/'
+            : currentPath.startsWith('/tienda-betterware')
+                ? '/tienda-betterware'
+                : currentPath.startsWith('/bazarcito')
+                    ? '/bazarcito'
+                    : '/'
 
     return (
         <div className="relative" ref={ref}>

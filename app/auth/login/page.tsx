@@ -21,12 +21,13 @@ type AuthResponse = {
     }
 }
 
-type StorefrontContext = 'bazarcito' | 'marron' | 'cremeria' | undefined
+type StorefrontContext = 'bazarcito' | 'marron' | 'cremeria' | 'tienda-betterware' | undefined
 
 function getSiteContextFromPath(path: string) {
     if (path.startsWith('/bazarcito')) return 'bazarcito'
     if (path.startsWith('/marron')) return 'marron'
     if (path.startsWith('/cremeria')) return 'cremeria'
+    if (path.startsWith('/tienda-betterware')) return 'tienda-betterware'
     return undefined
 }
 

@@ -9,7 +9,8 @@ import BetterwareNavBar from '../../BetterwareNavBar'
 import MobileMenu from '../../../components/layout/MobileMenu'
 import ProductWhatsAppButton from '../../../components/catalog/ProductWhatsAppButton'
 import ProductWhatsAppShareButton from '../../../components/catalog/ProductWhatsAppShareButton'
-import { getBetterwareProductById, getBetterwareStoreConfig } from '../../storeConfig'
+import { getBetterwareStoreConfig } from '../../storeConfig'
+import { getBetterwareProductById } from '../../services/products'
 
 export const revalidate = 300
 

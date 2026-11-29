@@ -1,7 +1,8 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
 import ProductsLoading from '../components/ui/ProductsLoading'
-import { getBetterwareProducts, getBetterwareStoreConfig } from './storeConfig'
+import { getBetterwareStoreConfig } from './storeConfig'
+import { getBetterwareProducts } from './services/products'
 import BetterwareClientPage from './betterwareClientPage'
 
 const store = getBetterwareStoreConfig()
