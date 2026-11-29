@@ -163,7 +163,7 @@ export default function BetterwareCatalogPage() {
                 confirmText="Eliminar"
                 isLoading={deletingId !== null}
                 onCancel={() => setCatalogToDelete(null)}
-                onConfirm={() => catalogToDelete && void handleDelete(catalogToDelete.id)}
+                onConfirm={() => { if (catalogToDelete) void handleDelete(catalogToDelete.id) }}
             />
         </main>
     )
