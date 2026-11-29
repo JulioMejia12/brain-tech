@@ -7,6 +7,7 @@ export type BetterwareNavBarProps = {
     textColor?: string
     backgroundColor?: string
     title?: string
+    slogan?: string
     logo?: string
     hideOnMobile?: boolean
     storeBasePath?: string
@@ -18,6 +19,7 @@ export default function BetterwareNavBar({
     textColor = '#0F172A',
     backgroundColor = '#06B6D4',
     title = 'Tienda Betterware',
+    slogan,
     logo,
     hideOnMobile = false,
     storeBasePath,
@@ -54,6 +56,7 @@ export default function BetterwareNavBar({
             textColor={textColor}
             textColorLogo={textColor}
             title={title}
+            slogan={slogan}
             logo={logo}
             query={query}
             onQueryChange={handleQueryChange}

@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { FaWhatsapp } from 'react-icons/fa'
 import { FiChevronLeft, FiChevronRight, FiTrash2 } from 'react-icons/fi'
 import ConfirmModal from '../app/components/ui/ConfirmModal'
 import ButtonSpinner from '../app/components/ui/ButtonSpinner'
@@ -49,6 +50,8 @@ export type PromotionsSliderProps = {
     mutedTextColor?: string
     backgroundColor?: string
     accentColor?: string
+    whatsappNumber?: string
+    storeName?: string
     onSlideClick?: (slide: NormalizedPromotionSlide, index: number) => void
 }
 
@@ -71,6 +74,8 @@ export default function PromotionsSlider({
     mutedTextColor,
     backgroundColor,
     accentColor,
+    whatsappNumber,
+    storeName,
     onSlideClick,
 }: PromotionsSliderProps) {
     const customColorsStyle = {
@@ -222,6 +227,23 @@ export default function PromotionsSlider({
         }
     }
 
+    const handleWhatsAppInterest = (slide: NormalizedPromotionSlide) => {
+        const digits = String(whatsappNumber ?? '').replace(/\D/g, '')
+        if (!digits) return
+
+        const storeLabel = storeName || 'la tienda'
+        const promoName = slide.title || 'esta promoción'
+        const lines = [
+            `Hola, me interesa ${promoName} de ${storeLabel}.`,
+            slide.price ? `Precio: ${slide.price}` : null,
+            slide.description ? `Detalle: ${slide.description}` : null,
+            '',
+            `Imagen: ${slide.src}`,
+        ].filter((line): line is string => Boolean(line))
+        const text = encodeURIComponent(lines.join('\n'))
+        window.open(`https://api.whatsapp.com/send?phone=${digits}&text=${text}`, '_blank', 'noopener,noreferrer')
+    }
+
     if (isLoading) {
         return (
             <div
@@ -285,7 +307,7 @@ export default function PromotionsSlider({
                                     className="object-contain"
                                     priority={slideIndex === 0}
                                 />
-                                {(slide.title || slide.description || slide.price) && (
+                                {(slide.title || slide.description || slide.price || (whatsappNumber && String(whatsappNumber).replace(/\D/g, ''))) && (
                                     <div
                                         className={joinClasses(
                                             'absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-4 pt-14',
@@ -310,7 +332,7 @@ export default function PromotionsSlider({
                                         {slide.price && (
                                             <p
                                                 className={joinClasses(
-                                                    'mt-1 text-sm font-bold',
+                                                    'mt-2 text-sm font-bold',
                                                     !textColor && 'text-[var(--primary)]',
                                                 )}
                                             >
@@ -322,7 +344,12 @@ export default function PromotionsSlider({
                             </>
                         )
 
-                        const handleSlideClick = () => onSlideClick?.(slide, slideIndex)
+                        const handleSlideClick = () => {
+                            onSlideClick?.(slide, slideIndex)
+                            if (!onSlideClick && !slide.href && whatsappNumber && String(whatsappNumber).replace(/\D/g, '')) {
+                                handleWhatsAppInterest(slide)
+                            }
+                        }
 
                         let slideContent: ReactNode = slideImage
                         if (slide.href) {
@@ -338,7 +365,7 @@ export default function PromotionsSlider({
                                     {slideImage}
                                 </a>
                             )
-                        } else if (onSlideClick) {
+                        } else if (onSlideClick || (whatsappNumber && String(whatsappNumber).replace(/\D/g, ''))) {
                             slideContent = (
                                 <button
                                     type="button"
@@ -359,6 +386,22 @@ export default function PromotionsSlider({
                                 )}
                             >
                                 {slideContent}
+
+                                {whatsappNumber && String(whatsappNumber).replace(/\D/g, '') ? (
+                                    <button
+                                        type="button"
+                                        onClick={(event) => {
+                                            event.preventDefault()
+                                            event.stopPropagation()
+                                            handleWhatsAppInterest(slide)
+                                        }}
+                                        className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-black/10 transition hover:brightness-95"
+                                        aria-label={`Me interesa ${slide.title || 'esta promoción'}`}
+                                    >
+                                        <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
+                                        <span>Me interesa</span>
+                                    </button>
+                                ) : null}
 
                                 {canDelete && slide.id != null && (
                                     <button

@@ -34,8 +34,14 @@ export default function BetterwareProductCard({ product, whatsappDigits, theme, 
             backgroundColor={theme.cardBg}
             style={{ color: theme.text, borderColor: theme.border }}
         >
-            <Link href={productHref} aria-label={`Ver ${product.name.trim()}`} className="block">
-                <Card.Media src={product.image} alt={product.name.trim()} aspect="square" fit="cover" />
+            <Link href={productHref} aria-label={`Ver ${product.name.trim()}`} className="block w-full bg-gray-50">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                    src={product.image}
+                    alt={product.name.trim()}
+                    className="h-auto w-full object-contain object-center"
+                    loading="lazy"
+                />
             </Link>
             <Card.Header>
                 <Card.Title className="min-w-0 flex-1 line-clamp-2" style={{ color: theme.text }}>

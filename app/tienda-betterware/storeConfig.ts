@@ -6,6 +6,7 @@ export type BetterwareTheme = StoreTheme
 export type BetterwareStoreConfig = {
     slug: 'betterware'
     name: string
+    slogan?: string
     negocioId: string
     phone: string
     storeBasePath: string
@@ -20,7 +21,8 @@ if (process.env.NODE_ENV !== 'production' && !betterwarePhone) {
 
 export const betterwareStoreConfig: BetterwareStoreConfig = {
     slug: 'betterware',
-    name: 'Tienda Betterware',
+    name: 'Marron',
+    slogan: 'Tendencias y hogar',
     negocioId: process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID || process.env.BETTERWARE_NEGOCIO_ID || '1',
     phone: betterwarePhone,
     storeBasePath: '/tienda-betterware',

@@ -115,7 +115,7 @@ export default async function BetterwareProductPage({ params }: { params: Promis
 
     return (
         <div className="flex min-h-screen flex-col" style={{ backgroundColor: theme.pageBg, color: theme.text }}>
-            <BetterwareNavBar backgroundColor={theme.pageBg} textColor={theme.text} title={store.name} logo={store.logo} storeBasePath={store.storeBasePath} />
+            <BetterwareNavBar backgroundColor={theme.pageBg} textColor={theme.text} title={store.name} slogan={store.slogan} logo={store.logo} storeBasePath={store.storeBasePath} />
             <main className="flex-1 px-4 py-8 pb-24 sm:px-6 sm:pb-10">
                 <div
                     className="mx-auto max-w-5xl overflow-hidden rounded-3xl border"

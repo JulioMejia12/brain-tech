@@ -5,6 +5,7 @@ import Avatar from './Avatar'
 type Props = {
     logo?: string
     title?: string
+    slogan?: string
     primary: string
     textColor: string
     textColorLogo?: string
@@ -13,7 +14,7 @@ type Props = {
     hideOnMobile?: boolean
     showAvatar?: boolean
 }
-const NavBar = ({ logo, title, primary, textColor, textColorLogo, query = '', onQueryChange, hideOnMobile = false, showAvatar = true }: Props) => {
+const NavBar = ({ logo, title, slogan, primary, textColor, textColorLogo, query = '', onQueryChange, hideOnMobile = false, showAvatar = true }: Props) => {
     const handleQueryChange = (value: string) => {
         if (onQueryChange) onQueryChange(value)
     }
@@ -31,10 +32,18 @@ const NavBar = ({ logo, title, primary, textColor, textColorLogo, query = '', on
                 <div className="flex items-center gap-4">
                     {logo ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={logo} alt={title} className="w-14 h-14 md:w-16 md:h-16 object-contain rounded-full" />
-                    ) : (
-                        <div className="text-2xl font-bold" style={{ color: textColorLogo }}>{title}</div>
-                    )}
+                        <img src={logo} alt={title ?? 'Logo'} className="w-14 h-14 md:w-16 md:h-16 object-contain rounded-full" />
+                    ) : null}
+                    {(title || slogan) ? (
+                        <div className="flex flex-col">
+                            {title ? (
+                                <div className="text-xl md:text-2xl font-bold leading-tight" style={{ color: textColorLogo ?? textColor }}>{title}</div>
+                            ) : null}
+                            {slogan ? (
+                                <div className="text-xs md:text-sm leading-tight opacity-80" style={{ color: textColorLogo ?? textColor }}>{slogan}</div>
+                            ) : null}
+                        </div>
+                    ) : null}
 
                     <nav className="hidden sm:flex gap-4 text-md" style={{ color: textColor }}>
                         <div className="relative">

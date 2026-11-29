@@ -54,6 +54,7 @@ export default function BetterwareClientPage({ products, store }: Props) {
                 backgroundColor={theme.pageBg}
                 textColor={theme.text}
                 title={store.name}
+                slogan={store.slogan}
                 logo={store.logo}
                 query={searchInput}
                 onQueryChange={handleSearchChange}
@@ -67,6 +68,8 @@ export default function BetterwareClientPage({ products, store }: Props) {
                     backgroundColor={theme.surface}
                     accentColor={theme.accent}
                     negocioId={store.negocioId}
+                    whatsappNumber={store.phone}
+                    storeName={store.name}
                     emptyMessage="No hay promociones disponibles por el momento."
                 />
 
