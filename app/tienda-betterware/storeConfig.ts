@@ -25,7 +25,7 @@ export const betterwareStoreConfig: BetterwareStoreConfig = {
     negocioId: process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID || process.env.BETTERWARE_NEGOCIO_ID || '4',
     phone: betterwarePhone,
     storeBasePath: '/tienda-betterware',
-    logo: '/logoBazar.png',
+    logo: 'https://res.cloudinary.com/ddfj0omil/image/upload/v1795924594/Logo-alma_kv46to.png',
     theme: {
         ...betterwareTheme,
         chip: betterwareTheme.chip ?? betterwareTheme.accent,
