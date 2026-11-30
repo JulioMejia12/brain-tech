@@ -9,9 +9,9 @@ export type BetterwareStoreConfig = StorefrontConfig & {
     theme: BetterwareTheme
 }
 
-const betterwarePhone = process.env.NUMBER_BETTERWARE || process.env.NEXT_PUBLIC_BETTERWARE_PHONE || ''
+const betterwarePhone = process.env.NUMBER_ALMA || process.env.NEXT_PUBLIC_ALMA_PHONE || ''
 if (process.env.NODE_ENV !== 'production' && !betterwarePhone) {
-    console.warn('[tienda-betterware] Missing NUMBER_BETTERWARE env; WhatsApp CTAs hidden.')
+    console.warn('[tienda-betterware] Missing NUMBER_ALMA env; WhatsApp CTAs hidden.')
 }
 
 export const betterwareStoreConfig: BetterwareStoreConfig = {
