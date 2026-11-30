@@ -18,7 +18,7 @@ export const betterwareStoreConfig: BetterwareStoreConfig = {
     slug: 'betterware',
     name: 'Distribución Alma Morales',
     slogan: 'Betterware, Tupperware y mas ...',
-    negocioId: process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID || process.env.BETTERWARE_NEGOCIO_ID || '4',
+    negocioId: process.env.ALMA_NEGOCIO_ID || process.env.BETTERWARE_NEGOCIO_ID || process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID || '4',
     phone: betterwarePhone,
     storeBasePath: '/tienda-betterware',
     logo: 'https://res.cloudinary.com/ddfj0omil/image/upload/v1795924594/Logo-alma_kv46to.png',

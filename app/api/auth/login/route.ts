@@ -39,6 +39,7 @@ function getAllowedNegocioFromContext(siteContext?: string) {
 
     if (siteContext === 'tienda-betterware') {
         return (
+            process.env.ALMA_NEGOCIO_ID ||
             process.env.BETTERWARE_NEGOCIO_ID ||
             process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID ||
             '4'

@@ -3,7 +3,7 @@ import { prisma } from '@/app/lib/prisma'
 import { mapItemToProduct } from '@/app/lib/products/mappers'
 import type { Product } from '@/app/lib/products/types'
 
-const BETTERWARE_NEGOCIO_ID = Number(process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID || process.env.BETTERWARE_NEGOCIO_ID || '4')
+const BETTERWARE_NEGOCIO_ID = Number(process.env.ALMA_NEGOCIO_ID || process.env.BETTERWARE_NEGOCIO_ID || process.env.NEXT_PUBLIC_BETTERWARE_NEGOCIO_ID || '4')
 
 async function getBetterwareProductByIdFromApi(id: string): Promise<Product | undefined> {
     const base = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
