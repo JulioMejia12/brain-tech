@@ -402,10 +402,10 @@ export default function PromotionsSlider({
                                             handleWhatsAppInterest(slide)
                                         }}
                                         className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-4 py-2 text-sm font-semibold text-white shadow-lg ring-1 ring-black/10 transition hover:brightness-95"
-                                        aria-label={`Me interesa ${slide.title || 'esta promoción'}`}
+                                        aria-label={`Pedir ${slide.title || 'esta promoción'}`}
                                     >
                                         <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
-                                        <span>Me interesa</span>
+                                        <span>Pedir</span>
                                     </button>
                                 ) : null}
 

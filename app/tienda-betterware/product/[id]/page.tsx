@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { cache } from 'react'
-import { FiHome, FiMenu, FiPhone, FiStar } from 'react-icons/fi'
+import { FaWhatsapp } from 'react-icons/fa'
+import { FiHome, FiMenu, FiStar } from 'react-icons/fi'
 import BetterwareFooter from '../../BetterwareFooter'
 import BetterwareNavBar from '../../BetterwareNavBar'
 import MobileMenu from '../../../components/layout/MobileMenu'
@@ -233,7 +234,7 @@ export default async function BetterwareProductPage({ params }: { params: Promis
                 <MobileMenu.Item
                     id="contacto"
                     label="Contáctanos"
-                    icon={<span className="rounded-full bg-[#25D366] p-1 text-white"><FiPhone className="h-4 w-4" /></span>}
+                    icon={<span className="rounded-full bg-[#25D366] p-1 text-white"><FaWhatsapp className="h-4 w-4" /></span>}
                     href={whatsappHref ?? undefined}
                     external
                 />

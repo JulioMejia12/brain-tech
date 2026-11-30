@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
-import { FiHome, FiMenu, FiPhone, FiStar } from 'react-icons/fi'
+import { FiHome, FiMenu, FiStar } from 'react-icons/fi'
 import type { Product } from '../lib/products'
 import { getWhatsAppDigits } from '../lib/productWhatsApp'
 import ProductGridLayout from '../components/catalog/ProductGridLayout'
@@ -184,7 +184,7 @@ export default function BetterwareClientPage({ products, store }: Props) {
                 <MobileMenu.Item
                     id="contacto"
                     label="Contáctanos"
-                    icon={<span className="rounded-full bg-[#25D366] p-1 text-white"><FiPhone className="h-4 w-4" /></span>}
+                    icon={<span className="rounded-full bg-[#25D366] p-1 text-white"><FaWhatsapp className="h-4 w-4" /></span>}
                     href={whatsappHref ?? undefined}
                     external
                 />
