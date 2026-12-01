@@ -156,7 +156,12 @@ export async function POST(req: Request) {
         // Allow promotions created with only an image; textual fields default to empty strings
         const name = String(body.name || '').trim()
         const specialPrice = String(body.specialPrice || '').trim()
+        const image = uploadedImageUrl || (body.image ? String(body.image).trim() : '')
         const negocioId = body.negocioId != null ? Number(body.negocioId) : undefined
+
+        if (!image) {
+            return NextResponse.json({ error: 'La imagen es obligatoria' }, { status: 400 })
+        }
 
         const negocioRows = await prisma.$queryRaw<Array<{ id: number }>>`
             SELECT id
@@ -174,7 +179,7 @@ export async function POST(req: Request) {
             name: name,
             description: String(body.description || '').trim(),
             specialPrice: specialPrice,
-            image: uploadedImageUrl || (body.image ? String(body.image).trim() : ''),
+            image,
             orientation: (body.orientation ? String(body.orientation).toUpperCase() : 'HORIZONTAL'),
             imagePublicId: uploadedImagePublicId || null,
         }

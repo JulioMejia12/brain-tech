@@ -27,8 +27,8 @@ export default function PromotionForm() {
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
         setError(null)
-        if (!name || !description || !specialPrice) {
-            setError('Completa todos los campos')
+        if (!imageFile) {
+            setError('La imagen es obligatoria')
             return
         }
         setLoading(true)
@@ -58,15 +58,15 @@ export default function PromotionForm() {
     return (
         <form onSubmit={handleSubmit} className="space-y-4 bg-white border border-gray-200 rounded-2xl p-6 shadow-lg">
             <div>
-                <label className="block text-sm font-medium text-gray-700">Nombre</label>
+                <label className="block text-sm font-medium text-gray-700">Nombre (opcional)</label>
                 <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 block w-full rounded border-gray-300 px-3 py-2 shadow-sm" />
             </div>
             <div>
-                <label className="block text-sm font-medium text-gray-700">Descripción</label>
+                <label className="block text-sm font-medium text-gray-700">Descripción (opcional)</label>
                 <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 block w-full rounded border-gray-300 px-3 py-2 shadow-sm" />
             </div>
             <div>
-                <label className="block text-sm font-medium text-gray-700">Precio especial</label>
+                <label className="block text-sm font-medium text-gray-700">Precio especial (opcional)</label>
                 <div className="mt-1 flex items-center rounded border border-gray-300 shadow-sm">
                     <span className="px-3 text-sm text-gray-700">$</span>
                     <input value={specialPrice} onChange={(e) => setSpecialPrice(e.target.value.replace(/^\$/, '').trim())} className="w-full border-0 px-0 py-2 shadow-sm outline-none" inputMode="decimal" />
@@ -80,8 +80,8 @@ export default function PromotionForm() {
                 </select>
             </div>
             <div>
-                <label className="block text-sm font-medium text-gray-700">Imagen</label>
-                <input type="file" accept="image/*" onChange={onFileChange} className="mt-1 block w-full" />
+                <label className="block text-sm font-medium text-gray-700">Imagen *</label>
+                <input type="file" accept="image/*" onChange={onFileChange} className="mt-1 block w-full" required />
                 {preview && <div className="mt-2 relative w-48 h-32"><Image src={preview} alt="preview" fill className="object-cover rounded" /></div>}
             </div>
             {error && <div className="text-sm text-red-600">{error}</div>}

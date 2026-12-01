@@ -1,6 +1,6 @@
 'use client'
 
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
 import { FiHome, FiMenu, FiStar } from 'react-icons/fi'
 import type { Product } from '../lib/products'
@@ -9,19 +9,37 @@ import ProductGridLayout from '../components/catalog/ProductGridLayout'
 import ProductFilters from '../components/catalog/ProductFilters'
 import PromotionsSection from '../components/catalog/PromotionsSection'
 import StorefrontProductCard from '../components/catalog/StorefrontProductCard'
+import ConfirmModal from '../components/ui/ConfirmModal'
+import EditProductModal from '../components/ui/EditProductModal'
+import ToastMessage, { type ToastType } from '../components/ui/ToastMessage'
+import { useAuth } from '@/contexts/AuthContext'
 import BetterwareNavBar from './BetterwareNavBar'
 import BetterwareFooter from './BetterwareFooter'
 import MobileMenu from '../components/layout/MobileMenu'
 import type { BetterwareStoreConfig } from './storeConfig'
 import { useProductCatalog } from './useProductCatalog'
 
+type ProductWithPieces = Product & { pieces?: number | null }
+
 type Props = {
     products: Product[]
     store: BetterwareStoreConfig
 }
 
-export default function BetterwareClientPage({ products, store }: Props) {
+type ToastState = { message: string; type: ToastType } | null
+
+export default function BetterwareClientPage({ products: initialProducts, store }: Props) {
     const theme = store.theme
+    const auth = useAuth()
+    const isAdmin = Boolean(auth.user?.role?.name && String(auth.user.role.name).toLowerCase() === 'admin')
+    const [products, setProducts] = useState<ProductWithPieces[]>(initialProducts)
+    const [editingProduct, setEditingProduct] = useState<ProductWithPieces | null>(null)
+    const [isModalOpen, setModalOpen] = useState(false)
+    const [openingEditId, setOpeningEditId] = useState<string | null>(null)
+    const [savingProductId, setSavingProductId] = useState<string | null>(null)
+    const [deletingIds, setDeletingIds] = useState<string[]>([])
+    const [productPendingDelete, setProductPendingDelete] = useState<ProductWithPieces | null>(null)
+    const [toast, setToast] = useState<ToastState>(null)
     const {
         rawSearchQuery,
         searchInput,
@@ -41,6 +59,27 @@ export default function BetterwareClientPage({ products, store }: Props) {
     const whatsappHref = whatsappDigits
         ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(`Hola, me interesan los productos de ${store.name}.`)}`
         : null
+
+    async function handleConfirmDelete() {
+        if (!productPendingDelete) return
+        const id = String(productPendingDelete.id)
+        setDeletingIds((prev) => [...prev, id])
+        setProductPendingDelete(null)
+        try {
+            const res = await fetch(`/api/products/${id}`, { method: 'DELETE' })
+            if (res.ok) {
+                setProducts((prev) => prev.filter((p) => String(p.id) !== id))
+                setToast({ message: 'Producto eliminado correctamente.', type: 'success' })
+            } else {
+                setToast({ message: 'No se pudo eliminar el producto.', type: 'error' })
+            }
+        } catch {
+            setToast({ message: 'Error al eliminar el producto.', type: 'error' })
+        } finally {
+            setDeletingIds((prev) => prev.filter((x) => x !== id))
+        }
+    }
+
     const themeStyle = {
         backgroundColor: theme.pageBg,
         color: theme.text,
@@ -130,6 +169,16 @@ export default function BetterwareClientPage({ products, store }: Props) {
                             product={product}
                             store={store}
                             theme={theme}
+                            isAdmin={isAdmin}
+                            editing={openingEditId === String(product.id)}
+                            deleting={deletingIds.includes(String(product.id))}
+                            onEdit={() => {
+                                setOpeningEditId(String(product.id))
+                                setEditingProduct(product)
+                                setModalOpen(true)
+                                window.setTimeout(() => setOpeningEditId((current) => (current === String(product.id) ? null : current)), 250)
+                            }}
+                            onDelete={() => setProductPendingDelete(product)}
                         />
                     )}
                     emptyMessage={
@@ -189,6 +238,92 @@ export default function BetterwareClientPage({ products, store }: Props) {
                     external
                 />
             </MobileMenu.Root>
+
+            <EditProductModal
+                isOpen={isModalOpen}
+                key={editingProduct?.id ?? 'none'}
+                product={editingProduct}
+                isSaving={Boolean(editingProduct) && savingProductId === String(editingProduct?.id)}
+                onCancel={() => {
+                    setModalOpen(false)
+                    setEditingProduct(null)
+                }}
+                onSave={async (payload: any) => {
+                    if (!editingProduct) return
+                    const id = String(editingProduct.id)
+                    setSavingProductId(id)
+                    const resolvedNegocioId = payload.negocioId ?? editingProduct.negocioId ?? (store.negocioId ? Number(store.negocioId) : undefined)
+                    try {
+                        let res: Response
+                        if ((payload as any).imageFile) {
+                            const form = new FormData()
+                            form.append('title', String(payload.name ?? editingProduct.name))
+                            if (payload.description !== undefined) form.append('description', String(payload.description))
+                            if (payload.price !== undefined) form.append('price', String(payload.price))
+                            if (payload.promotionPrice !== undefined) form.append('promotionPrice', String(payload.promotionPrice))
+                            if (payload.pieces !== undefined) form.append('pieces', String(payload.pieces))
+                            if (payload.details !== undefined) form.append('details', JSON.stringify(payload.details))
+                            if (resolvedNegocioId !== undefined) form.append('negocioId', String(resolvedNegocioId))
+                            if (payload.category) form.append('category', String(payload.category))
+                            form.append('imageFile', (payload as any).imageFile as File)
+                            res = await fetch(`/api/products/${id}`, { method: 'PUT', body: form })
+                        } else {
+                            res = await fetch(`/api/products/${id}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ ...payload, negocioId: resolvedNegocioId }),
+                            })
+                        }
+                        if (res.ok) {
+                            const body = await res.json().catch(() => ({}))
+                            const updated = body.data || null
+                            if (updated) {
+                                setProducts((prev) => prev.map((it) => {
+                                    if (String(it.id) !== id) return it
+                                    const fmt = (v: any) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(v))
+                                    const newPrice = updated.price != null ? fmt(updated.price) : (payload.price ? fmt(payload.price) : it.price)
+                                    const promoRaw = (updated as any).promotionPrice ?? payload.promotionPrice
+                                    const newPromotionPrice = promoRaw === null ? undefined : (promoRaw !== undefined && String(promoRaw) !== '' ? fmt(promoRaw) : it.promotionPrice)
+                                    return {
+                                        ...it,
+                                        name: String(updated.title || updated.name || payload.name || it.name),
+                                        description: String(updated.description ?? payload.description ?? it.description ?? ''),
+                                        pieces: updated.pieces ?? updated.stock ?? payload.pieces ?? it.pieces,
+                                        details: (updated as any).details ?? payload.details ?? it.details,
+                                        image: String(updated.image ?? it.image ?? ''),
+                                        negocioId: updated.negocioId ?? payload.negocioId ?? it.negocioId ?? null,
+                                        category: String((updated.category && (updated.category.name || updated.category)) || payload.category || it.category || ''),
+                                        price: newPrice,
+                                        promotionPrice: newPromotionPrice,
+                                    }
+                                }))
+                            }
+                            setToast({ message: 'Producto actualizado correctamente.', type: 'success' })
+                            setModalOpen(false)
+                            setEditingProduct(null)
+                        } else {
+                            setToast({ message: 'No se pudo actualizar el producto.', type: 'error' })
+                        }
+                    } catch {
+                        setToast({ message: 'Error al actualizar el producto.', type: 'error' })
+                    } finally {
+                        setSavingProductId(null)
+                    }
+                }}
+            />
+
+            <ConfirmModal
+                isOpen={Boolean(productPendingDelete)}
+                title="Eliminar producto"
+                description={productPendingDelete ? `¿Eliminar "${productPendingDelete.name}"? Esta acción no se puede deshacer.` : ''}
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                isLoading={productPendingDelete ? deletingIds.includes(String(productPendingDelete.id)) : false}
+                onCancel={() => setProductPendingDelete(null)}
+                onConfirm={() => void handleConfirmDelete()}
+            />
+
+            {toast ? <ToastMessage message={toast.message} type={toast.type} onClose={() => setToast(null)} /> : null}
         </div>
     )
 }
