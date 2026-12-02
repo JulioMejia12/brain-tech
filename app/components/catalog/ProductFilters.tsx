@@ -97,6 +97,12 @@ export function ProductFiltersRoot({
                     className="mb-5 flex flex-col gap-4 rounded-[28px] p-4 shadow-[0_12px_30px_rgba(0,0,0,0.12)] backdrop-blur-sm md:p-5"
                     style={{ backgroundColor }}
                 >
+                    <div>
+                        <h2 className="text-2xl font-extrabold tracking-tight" style={textColor ? { color: textColor } : undefined}>
+                            Nuestros Productos
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-700">Explora el catálogo y ordénalo a tu manera.</p>
+                    </div>
                     {children}
                 </div>
             </section>

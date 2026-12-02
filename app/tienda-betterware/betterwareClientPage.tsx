@@ -1,13 +1,14 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
-import { FiHome, FiMenu, FiStar } from 'react-icons/fi'
+import { FiCheckCircle, FiHome, FiMenu, FiStar } from 'react-icons/fi'
 import type { Product } from '../lib/products'
 import { getWhatsAppDigits } from '../lib/productWhatsApp'
 import ProductGridLayout from '../components/catalog/ProductGridLayout'
 import ProductFilters from '../components/catalog/ProductFilters'
 import PromotionsSection from '../components/catalog/PromotionsSection'
+import StorefrontCatalogDownloads from '../components/catalog/StorefrontCatalogDownloads'
 import StorefrontProductCard from '../components/catalog/StorefrontProductCard'
 import ConfirmModal from '../components/ui/ConfirmModal'
 import EditProductModal from '../components/ui/EditProductModal'
@@ -28,6 +29,12 @@ type Props = {
 
 type ToastState = { message: string; type: ToastType } | null
 
+type CatalogItem = {
+    id: number
+    name: string
+    categoria?: string | null
+}
+
 export default function BetterwareClientPage({ products: initialProducts, store }: Props) {
     const theme = store.theme
     const auth = useAuth()
@@ -40,6 +47,7 @@ export default function BetterwareClientPage({ products: initialProducts, store 
     const [deletingIds, setDeletingIds] = useState<string[]>([])
     const [productPendingDelete, setProductPendingDelete] = useState<ProductWithPieces | null>(null)
     const [toast, setToast] = useState<ToastState>(null)
+    const [catalogs, setCatalogs] = useState<CatalogItem[]>([])
     const {
         rawSearchQuery,
         searchInput,
@@ -79,6 +87,28 @@ export default function BetterwareClientPage({ products: initialProducts, store 
             setDeletingIds((prev) => prev.filter((x) => x !== id))
         }
     }
+
+    useEffect(() => {
+        let mounted = true
+
+        async function loadCurrentCatalog() {
+            try {
+                const res = await fetch(`/api/catalog?negocioId=${encodeURIComponent(String(store.negocioId))}`, { cache: 'no-store' })
+                const json = await res.json().catch(() => ({})) as { data?: CatalogItem[] }
+                if (!res.ok || !mounted) return
+
+                setCatalogs(Array.isArray(json?.data) ? json.data : [])
+            } catch {
+                if (mounted) setCatalogs([])
+            }
+        }
+
+        void loadCurrentCatalog()
+
+        return () => {
+            mounted = false
+        }
+    }, [store.negocioId])
 
     const themeStyle = {
         backgroundColor: theme.pageBg,
@@ -199,6 +229,77 @@ export default function BetterwareClientPage({ products: initialProducts, store 
                         ) : null
                     }
                 />
+
+                <section id="vender" className="mx-auto max-w-7xl px-5 pb-14 sm:px-8">
+                    <div
+                        className="rounded-3xl border p-6 sm:p-8"
+                        style={{ backgroundColor: theme.cardBg, borderColor: theme.border, color: theme.text }}
+                    >
+                        <h2 className="text-2xl font-bold" style={{ color: theme.text }}>
+                            Conviértete en Asociado Betterware y Tupperware
+                        </h2>
+                        <p className="mt-3 max-w-3xl text-sm leading-6 font-semibold" style={{ color: theme.mutedText }}>
+                            Empieza a vender productos Betterware ó Tupperware y genera ingresos extra con horarios flexibles y apoyo de nuestro equipo.
+                        </p>
+                        <ul className="mt-4 space-y-2 text-sm leading-6" style={{ color: theme.mutedText }}>
+                            <li className="flex items-start gap-2">
+                                <FiCheckCircle className="mt-0.5 shrink-0 text-green-600" />
+                                <span>Gana por tus ventas</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <FiCheckCircle className="mt-0.5 shrink-0 text-green-600" />
+                                <span>Productos fáciles de vender</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <FiCheckCircle className="mt-0.5 shrink-0 text-green-600" />
+                                <span>Atención personalizada</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <FiCheckCircle className="mt-0.5 shrink-0 text-green-600" />
+                                <span>Crece con nosotros</span>
+                            </li>
+                        </ul>
+                        {whatsappHref ? (
+                            <div className="mt-4 flex flex-wrap items-center gap-3">
+                                <a
+                                    href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent('Hola, me interesa convertirme en asociado Betterware y Tupperware. ¿Me pueden compartir más información?')}`}
+                                    target="_blank"
+                                    rel="noreferrer noopener"
+                                    className="rounded-full px-4 py-2 text-sm font-semibold text-white transition hover:brightness-95"
+                                    style={{ background: theme.brand }}
+                                >
+                                    Contáctanos por WhatsApp
+                                </a>
+                            </div>
+                        ) : null}
+                    </div>
+                </section>
+
+                {catalogs.length > 0 ? (
+                    <section id="catalogos" className="mx-auto max-w-7xl px-5 pb-14 sm:px-8">
+                        <div
+                            className="rounded-3xl border p-6 sm:p-8"
+                            style={{ backgroundColor: theme.cardBg, borderColor: theme.border, color: theme.text }}
+                        >
+                            <h2 className="text-2xl font-bold" style={{ color: theme.text }}>
+                                Catálogos
+                            </h2>
+                            <p className="mt-3 max-w-3xl text-sm leading-6" style={{ color: theme.mutedText }}>
+                                Solicita el catálogo que necesites por WhatsApp.
+                            </p>
+
+                            <StorefrontCatalogDownloads
+                                catalogs={catalogs}
+                                negocioId={String(store.negocioId)}
+                                whatsappNumber={store.phone}
+                                borderColor={theme.brand}
+                                textColor={theme.brandStrong}
+                                badgeClassName="bg-cyan-100 text-cyan-700"
+                                helperText="Catálogo listo para descargar."
+                            />
+                        </div>
+                    </section>
+                ) : null}
 
                 <section id="info" className="mx-auto max-w-7xl px-5 pb-14 sm:px-8">
                     <div

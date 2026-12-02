@@ -56,38 +56,38 @@ export default function PromotionForm() {
 
     const primary = betterwareStoreConfig.theme.brand
     return (
-        <form onSubmit={handleSubmit} className="space-y-4 bg-white border border-gray-200 rounded-2xl p-6 shadow-lg">
+        <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-gray-200 bg-white p-6 text-gray-900 shadow-lg">
             <div>
-                <label className="block text-sm font-medium text-gray-700">Nombre (opcional)</label>
-                <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 block w-full rounded border-gray-300 px-3 py-2 shadow-sm" />
+                <label className="block text-sm font-semibold text-gray-900">Nombre (opcional)</label>
+                <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 block w-full rounded border border-gray-300 bg-white px-3 py-2 text-gray-900 placeholder:text-gray-500 shadow-sm" />
             </div>
             <div>
-                <label className="block text-sm font-medium text-gray-700">Descripción (opcional)</label>
-                <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 block w-full rounded border-gray-300 px-3 py-2 shadow-sm" />
+                <label className="block text-sm font-semibold text-gray-900">Descripción (opcional)</label>
+                <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="mt-1 block w-full rounded border border-gray-300 bg-white px-3 py-2 text-gray-900 placeholder:text-gray-500 shadow-sm" />
             </div>
             <div>
-                <label className="block text-sm font-medium text-gray-700">Precio especial (opcional)</label>
+                <label className="block text-sm font-semibold text-gray-900">Precio especial (opcional)</label>
                 <div className="mt-1 flex items-center rounded border border-gray-300 shadow-sm">
-                    <span className="px-3 text-sm text-gray-700">$</span>
-                    <input value={specialPrice} onChange={(e) => setSpecialPrice(e.target.value.replace(/^\$/, '').trim())} className="w-full border-0 px-0 py-2 shadow-sm outline-none" inputMode="decimal" />
+                    <span className="px-3 text-sm font-semibold text-gray-900">$</span>
+                    <input value={specialPrice} onChange={(e) => setSpecialPrice(e.target.value.replace(/^\$/, '').trim())} className="w-full border-0 bg-white px-0 py-2 text-gray-900 placeholder:text-gray-500 shadow-sm outline-none" inputMode="decimal" />
                 </div>
             </div>
             <div>
-                <label className="block text-sm font-medium text-gray-700">Orientación</label>
-                <select value={orientation} onChange={(e) => setOrientation(e.target.value as 'HORIZONTAL' | 'VERTICAL')} className="mt-1 block w-full rounded border-gray-300 px-3 py-2 shadow-sm">
+                <label className="block text-sm font-semibold text-gray-900">Orientación</label>
+                <select value={orientation} onChange={(e) => setOrientation(e.target.value as 'HORIZONTAL' | 'VERTICAL')} className="mt-1 block w-full rounded border border-gray-300 bg-white px-3 py-2 text-gray-900 shadow-sm">
                     <option value="HORIZONTAL">Horizontal</option>
                     <option value="VERTICAL">Vertical</option>
                 </select>
             </div>
             <div>
-                <label className="block text-sm font-medium text-gray-700">Imagen *</label>
-                <input type="file" accept="image/*" onChange={onFileChange} className="mt-1 block w-full" required />
+                <label className="block text-sm font-semibold text-gray-900">Imagen *</label>
+                <input type="file" accept="image/*" onChange={onFileChange} className="mt-1 block w-full text-sm text-gray-900 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-gray-900" required />
                 {preview && <div className="mt-2 relative w-48 h-32"><Image src={preview} alt="preview" fill className="object-cover rounded" /></div>}
             </div>
             {error && <div className="text-sm text-red-600">{error}</div>}
             <div className="flex items-center gap-3">
                 <button type="submit" disabled={loading} className="px-4 py-2 rounded text-white" style={{ background: primary }}>{loading ? 'Guardando...' : 'Crear promoción'}</button>
-                <button type="button" onClick={() => router.push('/tienda-betterware')} className="px-4 py-2 rounded border">Cancelar</button>
+                <button type="button" onClick={() => router.push('/tienda-betterware')} className="rounded border border-gray-300 bg-white px-4 py-2 text-gray-900">Cancelar</button>
             </div>
         </form>
     )

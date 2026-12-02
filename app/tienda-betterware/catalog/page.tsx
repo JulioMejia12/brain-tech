@@ -72,8 +72,7 @@ export default function BetterwareCatalogPage() {
         setError(null)
         setMessage(null)
         if (!name.trim()) return setError('El nombre es obligatorio')
-        if (!categoria.trim()) return setError('La categoría es obligatoria')
-        if (!imageFile) return setError('Debes seleccionar un archivo')
+        if (!categoria.trim()) return setError('La empresa es obligatoria')
 
         setLoading(true)
         try {
@@ -81,7 +80,7 @@ export default function BetterwareCatalogPage() {
             formData.append('name', name.trim())
             formData.append('categoria', categoria.trim())
             formData.append('negocioId', BETTERWARE_NEGOCIO_ID)
-            formData.append('imageFile', imageFile)
+            if (imageFile) formData.append('file', imageFile)
             const res = await fetch('/api/catalog', { method: 'POST', body: formData })
             const body = await res.json().catch(() => ({}))
             if (!res.ok) throw new Error(body?.error || 'No se pudo subir el catálogo')
@@ -126,18 +125,18 @@ export default function BetterwareCatalogPage() {
             </div>
             <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
                 <section className="rounded-2xl bg-white p-6 shadow-lg border border-gray-200">
-                    <h2 className="mb-4 text-xl font-semibold">Subir catálogo</h2>
+                    <h2 className="mb-4 text-xl font-semibold text-gray-900">Subir catálogo</h2>
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div><label className="block text-sm font-medium mb-2">Nombre</label><input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" required /></div>
-                        <div><label className="block text-sm font-medium mb-2">Categoría</label><input value={categoria} onChange={(e) => setCategoria(e.target.value)} className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm" required /></div>
-                        <div><label className="block text-sm font-medium mb-2">Archivo (PDF o imagen)</label><input type="file" accept="application/pdf,image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="block w-full text-sm" required /></div>
+                        <div><label className="mb-2 block text-sm font-semibold text-gray-900">Nombre</label><input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500" required /></div>
+                        <div><label className="mb-2 block text-sm font-semibold text-gray-900">Empresa</label><input value={categoria} onChange={(e) => setCategoria(e.target.value)} className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500" required /></div>
+                        <div><label className="mb-2 block text-sm font-semibold text-gray-900">Archivo (opcional, PDF o imagen)</label><input type="file" accept="application/pdf,image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="block w-full text-sm text-gray-900 file:mr-3 file:rounded file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-gray-900" /></div>
                         {error && <p className="text-sm text-red-600">{error}</p>}
                         {message && <p className="text-sm text-green-600">{message}</p>}
                         <button type="submit" disabled={loading} className="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-white disabled:opacity-60" style={{ background: primary }}><FiUploadCloud />{loading ? 'Subiendo...' : 'Subir catálogo'}</button>
                     </form>
                 </section>
                 <section className="rounded-2xl bg-white p-6 shadow-lg border border-gray-200">
-                    <h2 className="mb-4 text-xl font-semibold">Catálogos existentes</h2>
+                    <h2 className="mb-4 text-xl font-semibold text-gray-900">Catálogos existentes</h2>
                     {listLoading ? <p className="text-sm text-gray-500">Cargando...</p> : catalogs.length === 0 ? <p className="text-sm text-gray-500">No hay catálogos.</p> : (
                         <div className="space-y-3">
                             {catalogs.map((item) => (
