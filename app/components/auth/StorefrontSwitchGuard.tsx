@@ -6,10 +6,14 @@ import { useAuth } from '@/contexts/AuthContext'
 
 const AUTH_STOREFRONT_KEY = 'authStorefront'
 
-const getStorefront = (pathname: string | null): 'bazarcito' | 'marron' | null => {
+type Storefront = 'bazarcito' | 'marron' | 'cremeria' | 'tienda-betterware'
+
+const getStorefront = (pathname: string | null): Storefront | null => {
     if (!pathname) return null
     if (pathname.startsWith('/bazarcito')) return 'bazarcito'
     if (pathname.startsWith('/marron')) return 'marron'
+    if (pathname.startsWith('/cremeria')) return 'cremeria'
+    if (pathname.startsWith('/tienda-betterware')) return 'tienda-betterware'
     return null
 }
 
