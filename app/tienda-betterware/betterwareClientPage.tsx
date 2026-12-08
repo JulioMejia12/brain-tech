@@ -35,6 +35,33 @@ type CatalogItem = {
     categoria?: string | null
 }
 
+type EditProductPayload = {
+    name?: string
+    description?: string
+    pieces?: number | null
+    price?: number | null
+    promotionPrice?: string | null
+    stock?: number | null
+    negocioId?: number | null
+    category?: string
+    details?: { label: string; value: string }[]
+    imageFile?: File | null
+}
+
+type UpdatedProductResponse = {
+    title?: string
+    name?: string
+    description?: string
+    price?: number | string | null
+    promotionPrice?: number | string | null
+    pieces?: number | null
+    stock?: number | null
+    details?: { label: string; value: string }[]
+    image?: string | null
+    negocioId?: number | null
+    category?: { name?: string } | string | null
+}
+
 export default function BetterwareClientPage({ products: initialProducts, store }: Props) {
     const theme = store.theme
     const auth = useAuth()
@@ -349,24 +376,24 @@ export default function BetterwareClientPage({ products: initialProducts, store 
                     setModalOpen(false)
                     setEditingProduct(null)
                 }}
-                onSave={async (payload: any) => {
+                onSave={async (payload: EditProductPayload) => {
                     if (!editingProduct) return
                     const id = String(editingProduct.id)
                     setSavingProductId(id)
                     const resolvedNegocioId = payload.negocioId ?? editingProduct.negocioId ?? (store.negocioId ? Number(store.negocioId) : undefined)
                     try {
                         let res: Response
-                        if ((payload as any).imageFile) {
+                        if (payload.imageFile) {
                             const form = new FormData()
                             form.append('title', String(payload.name ?? editingProduct.name))
                             if (payload.description !== undefined) form.append('description', String(payload.description))
-                            if (payload.price !== undefined) form.append('price', String(payload.price))
-                            if (payload.promotionPrice !== undefined) form.append('promotionPrice', String(payload.promotionPrice))
-                            if (payload.pieces !== undefined) form.append('pieces', String(payload.pieces))
+                            if (payload.price !== undefined && payload.price !== null) form.append('price', String(payload.price))
+                            if (payload.promotionPrice !== undefined && payload.promotionPrice !== null) form.append('promotionPrice', String(payload.promotionPrice))
+                            if (payload.pieces !== undefined && payload.pieces !== null) form.append('pieces', String(payload.pieces))
                             if (payload.details !== undefined) form.append('details', JSON.stringify(payload.details))
                             if (resolvedNegocioId !== undefined) form.append('negocioId', String(resolvedNegocioId))
                             if (payload.category) form.append('category', String(payload.category))
-                            form.append('imageFile', (payload as any).imageFile as File)
+                            form.append('imageFile', payload.imageFile)
                             res = await fetch(`/api/products/${id}`, { method: 'PUT', body: form })
                         } else {
                             res = await fetch(`/api/products/${id}`, {
@@ -376,24 +403,25 @@ export default function BetterwareClientPage({ products: initialProducts, store 
                             })
                         }
                         if (res.ok) {
-                            const body = await res.json().catch(() => ({}))
-                            const updated = body.data || null
+                            const body = (await res.json().catch(() => ({}))) as { data?: UpdatedProductResponse | null }
+                            const updated = body.data ?? null
                             if (updated) {
                                 setProducts((prev) => prev.map((it) => {
                                     if (String(it.id) !== id) return it
-                                    const fmt = (v: any) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(v))
+                                    const fmt = (v: number | string) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(v))
                                     const newPrice = updated.price != null ? fmt(updated.price) : (payload.price ? fmt(payload.price) : it.price)
-                                    const promoRaw = (updated as any).promotionPrice ?? payload.promotionPrice
+                                    const promoRaw = updated.promotionPrice ?? payload.promotionPrice
                                     const newPromotionPrice = promoRaw === null ? undefined : (promoRaw !== undefined && String(promoRaw) !== '' ? fmt(promoRaw) : it.promotionPrice)
+                                    const updatedCategory = typeof updated.category === 'object' && updated.category ? updated.category.name : updated.category
                                     return {
                                         ...it,
                                         name: String(updated.title || updated.name || payload.name || it.name),
                                         description: String(updated.description ?? payload.description ?? it.description ?? ''),
                                         pieces: updated.pieces ?? updated.stock ?? payload.pieces ?? it.pieces,
-                                        details: (updated as any).details ?? payload.details ?? it.details,
+                                        details: updated.details ?? payload.details ?? it.details,
                                         image: String(updated.image ?? it.image ?? ''),
                                         negocioId: updated.negocioId ?? payload.negocioId ?? it.negocioId ?? null,
-                                        category: String((updated.category && (updated.category.name || updated.category)) || payload.category || it.category || ''),
+                                        category: String(updatedCategory || payload.category || it.category || ''),
                                         price: newPrice,
                                         promotionPrice: newPromotionPrice,
                                     }
