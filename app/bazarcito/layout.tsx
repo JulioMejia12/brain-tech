@@ -1,7 +1,4 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
-import BazarcitoNav from './BazarcitoNav'
-import Footer from '../components/layout/Footer'
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.localhub.online'
 
@@ -19,15 +16,5 @@ export const metadata: Metadata = {
 }
 
 export default function BazarcitoLayout({ children }: { children: React.ReactNode }) {
-    return (
-        <div className="min-h-screen flex flex-col">
-            <Suspense fallback={null}>
-                <BazarcitoNav />
-            </Suspense>
-            <div className="flex-1">
-                {children}
-            </div>
-            <Footer />
-        </div>
-    )
+    return <>{children}</>
 }

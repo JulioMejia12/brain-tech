@@ -1,21 +1,13 @@
-import PromotionForm from '../PromotionForm'
-import { bazarcitoProductsSellProps } from '@/app/lib/productsSellConfig'
+import StorefrontPromotionForm from '@/app/components/storefront/StorefrontPromotionForm'
+import { bazarcitoStoreConfig } from '../../storeConfig'
 
-export const metadata = {
-    title: 'Crear promoción — Bazarcito'
-}
-
-export default function NewPromotionPage() {
-    const bg = bazarcitoProductsSellProps.bgColor || '#ffb6ef'
-
+export default function NewBazarcitoPromotionPage() {
     return (
-        <div style={{ background: bg }} className="min-h-screen">
-            <div className="max-w-5xl mx-auto px-4 py-8">
-                <h1 className="text-2xl font-bold mb-6">Crear promoción</h1>
-                <div className="bg-white rounded-lg p-6 shadow">
-                    <PromotionForm />
-                </div>
-            </div>
+        <div style={{ background: bazarcitoStoreConfig.theme.pageBg }} className="min-h-screen">
+            <main className="max-w-4xl mx-auto p-6">
+                <h1 className="text-2xl font-semibold mb-4" style={{ color: bazarcitoStoreConfig.theme.text }}>Nueva promoción — {bazarcitoStoreConfig.name}</h1>
+                <StorefrontPromotionForm store={bazarcitoStoreConfig} />
+            </main>
         </div>
     )
 }

@@ -40,11 +40,12 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
             const match = products.find(
                 (product) => (product.category || '').trim().toLowerCase() === defaultCategory.toLowerCase(),
             )?.category
-            return match || 'Todos'
+            if (match) return match
         }
         return 'Todos'
     })
     const [pagination, setPagination] = useState({ key: '', count: 15 })
+    const [expandedBeyondDefault, setExpandedBeyondDefault] = useState(false)
     const searchDebounceRef = useRef<number | null>(null)
 
     useEffect(() => {
@@ -56,6 +57,13 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
             if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
         }
     }, [])
+
+    const isDefaultCategory = (category: string) =>
+        Boolean(defaultCategory) && category.trim().toLowerCase() === defaultCategory!.toLowerCase()
+
+    const hasDefaultCategoryProducts = Boolean(defaultCategory) && products.some((product) => isDefaultCategory(product.category || ''))
+    const isDefaultLandingMode =
+        hasDefaultCategoryProducts && isDefaultCategory(selectedCategory) && !expandedBeyondDefault && !searchQuery
 
     const handleSearchChange = (value: string) => {
         setSearchInput(value)
@@ -70,6 +78,7 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
 
     const handleCategoryChange = (value: string) => {
         setSelectedCategory(value)
+        setExpandedBeyondDefault(false)
         setPagination({ key: `${value}|${rawSearchQuery}|${sortOrder}`, count: 15 })
     }
 
@@ -93,18 +102,51 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
     const visibleCount = pagination.key === paginationKey ? pagination.count : 15
 
     const { visibleProducts, resultCount, hasMoreProducts } = useMemo(() => {
+        if (isDefaultLandingMode) {
+            const defaultProducts = allSortedProducts.filter((product) => isDefaultCategory(product.category || ''))
+            const otherProducts = allSortedProducts.filter((product) => !isDefaultCategory(product.category || ''))
+            return {
+                visibleProducts: defaultProducts,
+                resultCount: defaultProducts.length,
+                hasMoreProducts: otherProducts.length > 0,
+            }
+        }
+
+        if (expandedBeyondDefault && defaultCategory && selectedCategory === 'Todos' && !searchQuery) {
+            const defaultProducts = allSortedProducts.filter((product) => isDefaultCategory(product.category || ''))
+            const otherProducts = allSortedProducts.filter((product) => !isDefaultCategory(product.category || ''))
+            const visibleOthers = otherProducts.slice(0, visibleCount)
+            return {
+                visibleProducts: [...defaultProducts, ...visibleOthers],
+                resultCount: allSortedProducts.length,
+                hasMoreProducts: otherProducts.length > visibleCount,
+            }
+        }
+
         const filteredProducts = selectedCategory === 'Todos'
             ? allSortedProducts
-            : allSortedProducts.filter((product) => product.category === selectedCategory)
+            : allSortedProducts.filter((product) => isDefaultCategory(selectedCategory)
+                ? isDefaultCategory(product.category || '')
+                : product.category === selectedCategory)
 
         return {
             visibleProducts: filteredProducts.slice(0, visibleCount),
             resultCount: filteredProducts.length,
             hasMoreProducts: filteredProducts.length > visibleCount,
         }
-    }, [allSortedProducts, selectedCategory, visibleCount])
+    }, [allSortedProducts, selectedCategory, visibleCount, isDefaultLandingMode, expandedBeyondDefault, defaultCategory, searchQuery])
 
     const handleLoadMore = () => {
+        if (isDefaultLandingMode) {
+            setExpandedBeyondDefault(true)
+            setSelectedCategory('Todos')
+            setPagination({ key: `Todos|${rawSearchQuery}|${sortOrder}`, count: 15 })
+            return
+        }
+        if (expandedBeyondDefault && defaultCategory && selectedCategory === 'Todos' && !searchQuery) {
+            setPagination({ key: paginationKey, count: visibleCount + 15 })
+            return
+        }
         setPagination({ key: paginationKey, count: visibleCount + 15 })
     }
 

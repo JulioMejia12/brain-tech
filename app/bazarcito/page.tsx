@@ -1,16 +1,30 @@
 import { Suspense } from 'react'
+import type { Metadata } from 'next'
 import ProductsLoading from '../components/ui/ProductsLoading'
-import { bazarcitoProductsSellProps } from '../lib/productsSellConfig'
-import { getBazarcitoProducts } from '../lib/products'
-import BazarcitoClientPage from './BazarcitoClientPage'
+import { getBazarcitoStoreConfig } from './storeConfig'
+import { getBazarcitoProducts } from './services/products'
+import BazarcitoClientPage from './bazarcitoClientPage'
 
-export default async function BazarcitoPage() {
+const store = getBazarcitoStoreConfig()
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.localhub.online'
+
+export const metadata: Metadata = {
+    title: store.name,
+    description: `Explora productos de ${store.name}. Compra fácil por WhatsApp.`,
+    alternates: { canonical: `${siteUrl}${store.storeBasePath}` },
+    openGraph: { type: 'website', locale: 'es_MX', url: `${siteUrl}${store.storeBasePath}`, siteName: store.name, title: store.name, description: `Explora productos de ${store.name}. Compra fácil por WhatsApp.` },
+    twitter: { card: 'summary_large_image', title: store.name, description: `Explora productos de ${store.name}. Compra fácil por WhatsApp.` },
+}
+
+async function BazarcitoCatalog() {
     const products = await getBazarcitoProducts()
-    const bazarcitoWhatsappNumber = (process.env.NUMBER_BAZARCITO || bazarcitoProductsSellProps.cellPhone || '').replace(/[^0-9]/g, '')
+    return <BazarcitoClientPage products={products} store={store} />
+}
 
+export default function BazarcitoPage() {
     return (
         <Suspense fallback={<ProductsLoading />}>
-            <BazarcitoClientPage products={products} bazarcitoWhatsappNumber={bazarcitoWhatsappNumber} />
+            <BazarcitoCatalog />
         </Suspense>
     )
 }

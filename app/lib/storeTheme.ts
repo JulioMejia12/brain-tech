@@ -57,7 +57,7 @@ export const betterwareTheme: StoreTheme = {
 };
 
 export const pinkTheme: StoreTheme = {
-    pageBg: '#ff81e3',      // Rosa vibrante principal para el fondo general
+    pageBg: '#ffb6ef',      // Rosa vibrante principal para el fondo general
     surface: '#db2777',     // Magenta profundo para secciones de contraste (ej. headers o banners)
     cardBg: '#FFFFFF',      // Blanco puro para tarjetas y paneles de producto
     text: '#0F172A',        // Texto oscuro principal (títulos y precios sobre blanco)
