@@ -6,31 +6,17 @@ import { getBetterwareProducts } from './services/products'
 import BetterwareClientPage from './betterwareClientPage'
 
 const store = getBetterwareStoreConfig()
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://brain-tech-kappa.vercel.app'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.localhub.online'
 
 export const metadata: Metadata = {
     title: store.name,
     description: `Explora productos de ${store.name}. Compra fácil por WhatsApp.`,
-    alternates: {
-        canonical: `${siteUrl}${store.storeBasePath}`,
-    },
-    openGraph: {
-        type: 'website',
-        locale: 'es_MX',
-        url: `${siteUrl}${store.storeBasePath}`,
-        siteName: store.name,
-        title: store.name,
-        description: `Explora productos de ${store.name}. Compra fácil por WhatsApp.`,
-    },
-    twitter: {
-        card: 'summary_large_image',
-        title: store.name,
-        description: `Explora productos de ${store.name}. Compra fácil por WhatsApp.`,
-    },
+    alternates: { canonical: `${siteUrl}${store.storeBasePath}` },
+    openGraph: { type: 'website', locale: 'es_MX', url: `${siteUrl}${store.storeBasePath}`, siteName: store.name, title: store.name, description: `Explora productos de ${store.name}. Compra fácil por WhatsApp.` },
+    twitter: { card: 'summary_large_image', title: store.name, description: `Explora productos de ${store.name}. Compra fácil por WhatsApp.` },
 }
 
 async function BetterwareCatalog() {
-    const store = getBetterwareStoreConfig()
     const products = await getBetterwareProducts()
     return <BetterwareClientPage products={products} store={store} />
 }

@@ -1,0 +1,339 @@
+'use client'
+
+import { useEffect, useState, type CSSProperties } from 'react'
+import { FaWhatsapp } from 'react-icons/fa'
+import { FiCheckCircle, FiHome, FiMenu, FiStar } from 'react-icons/fi'
+import type { Product } from '@/app/lib/products/types'
+import { getWhatsAppDigits } from '@/app/lib/productWhatsApp'
+import type { StorefrontConfig } from '@/app/lib/storefrontConfig'
+import ProductGridLayout from '@/app/components/catalog/ProductGridLayout'
+import ProductFilters from '@/app/components/catalog/ProductFilters'
+import PromotionsSection from '@/app/components/catalog/PromotionsSection'
+import StorefrontCatalogDownloads from '@/app/components/catalog/StorefrontCatalogDownloads'
+import StorefrontProductCard from '@/app/components/catalog/StorefrontProductCard'
+import ConfirmModal from '@/app/components/ui/ConfirmModal'
+import EditProductModal from '@/app/components/ui/EditProductModal'
+import ToastMessage, { type ToastType } from '@/app/components/ui/ToastMessage'
+import { useAuth } from '@/contexts/AuthContext'
+import MobileMenu, { MobileMenuItem } from '@/app/components/layout/MobileMenu'
+import { useProductCatalog } from '@/app/lib/storefront/useProductCatalog'
+import StorefrontNavBar from './StorefrontNavBar'
+import StorefrontFooter from './StorefrontFooter'
+
+type ProductWithPieces = Product & { pieces?: number | null }
+type ToastState = { message: string; type: ToastType } | null
+type CatalogItem = { id: number; name: string; categoria?: string | null }
+
+type Props = {
+    products: Product[]
+    store: StorefrontConfig
+}
+
+export default function StorefrontClientPage({ products: initialProducts, store }: Props) {
+    const theme = store.theme
+    const auth = useAuth()
+    const isAdmin = Boolean(auth.user?.role?.name && String(auth.user.role.name).toLowerCase() === 'admin')
+    const [products, setProducts] = useState<ProductWithPieces[]>(initialProducts)
+    const [editingProduct, setEditingProduct] = useState<ProductWithPieces | null>(null)
+    const [isModalOpen, setModalOpen] = useState(false)
+    const [openingEditId, setOpeningEditId] = useState<string | null>(null)
+    const [savingProductId, setSavingProductId] = useState<string | null>(null)
+    const [deletingIds, setDeletingIds] = useState<string[]>([])
+    const [productPendingDelete, setProductPendingDelete] = useState<ProductWithPieces | null>(null)
+    const [toast, setToast] = useState<ToastState>(null)
+    const [catalogs, setCatalogs] = useState<CatalogItem[]>([])
+    const {
+        rawSearchQuery,
+        searchInput,
+        sortOrder,
+        selectedCategory,
+        categories,
+        visibleProducts,
+        resultCount,
+        hasMoreProducts,
+        setSortOrder,
+        handleSearchChange,
+        handleCategoryChange,
+        handleLoadMore,
+    } = useProductCatalog(products, { defaultCategory: store.defaultCategory })
+
+    const whatsappDigits = getWhatsAppDigits(store.phone)
+    const greeting = (store.copy?.whatsappGreeting || 'Hola, me interesan los productos de {store}.').replace('{store}', store.name)
+    const whatsappHref = whatsappDigits ? `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(greeting)}` : null
+    const associate = store.copy?.associate
+
+    async function handleConfirmDelete() {
+        if (!productPendingDelete) return
+        const id = String(productPendingDelete.id)
+        setDeletingIds((prev) => [...prev, id])
+        setProductPendingDelete(null)
+        try {
+            const res = await fetch(`/api/products/${id}`, { method: 'DELETE' })
+            if (res.ok) {
+                setProducts((prev) => prev.filter((p) => String(p.id) !== id))
+                setToast({ message: 'Producto eliminado correctamente.', type: 'success' })
+            } else {
+                setToast({ message: 'No se pudo eliminar el producto.', type: 'error' })
+            }
+        } catch {
+            setToast({ message: 'Error al eliminar el producto.', type: 'error' })
+        } finally {
+            setDeletingIds((prev) => prev.filter((x) => x !== id))
+        }
+    }
+
+    useEffect(() => {
+        let mounted = true
+        async function loadCurrentCatalog() {
+            try {
+                const res = await fetch(`/api/catalog?negocioId=${encodeURIComponent(String(store.negocioId))}`, { cache: 'no-store' })
+                const json = await res.json().catch(() => ({})) as { data?: CatalogItem[] }
+                if (!res.ok || !mounted) return
+                setCatalogs(Array.isArray(json?.data) ? json.data : [])
+            } catch {
+                if (mounted) setCatalogs([])
+            }
+        }
+        void loadCurrentCatalog()
+        return () => { mounted = false }
+    }, [store.negocioId])
+
+    const themeStyle = {
+        backgroundColor: theme.pageBg,
+        color: theme.text,
+        '--primary': theme.brand,
+        '--secondary': theme.brandStrong,
+        '--background': theme.pageBg,
+    } as CSSProperties
+
+    return (
+        <div className="flex min-h-screen flex-col" style={themeStyle}>
+            <StorefrontNavBar store={store} query={searchInput} onQueryChange={handleSearchChange} />
+            <main className="flex-1 pb-24 sm:pb-0" style={{ backgroundColor: theme.pageBg, color: theme.text }}>
+                <PromotionsSection
+                    id="promos"
+                    title="Promociones"
+                    textColor={theme.onBrand}
+                    mutedTextColor="rgba(255,255,255,0.85)"
+                    backgroundColor={theme.surface}
+                    accentColor={theme.accent}
+                    negocioId={store.negocioId}
+                    whatsappNumber={store.phone}
+                    storeName={store.name}
+                    emptyMessage="No hay promociones disponibles por el momento."
+                />
+
+                <ProductFilters.Root
+                    searchValue={searchInput}
+                    onSearchChange={handleSearchChange}
+                    sortValue={sortOrder}
+                    onSortChange={setSortOrder}
+                    categories={categories}
+                    categoryValue={selectedCategory}
+                    onCategoryChange={handleCategoryChange}
+                    primary={theme.brand}
+                    textColor={theme.text}
+                    backgroundColor="rgba(255,255,255,0.92)"
+                    borderColor={theme.border}
+                >
+                    <div className="sm:hidden"><ProductFilters.Search /></div>
+                    <ProductFilters.Sort />
+                    <ProductFilters.Categories />
+                </ProductFilters.Root>
+
+                <ProductGridLayout
+                    textColor={theme.text}
+                    mutedTextColor={theme.mutedText}
+                    borderColor={theme.border}
+                    id="productos"
+                    title="Productos"
+                    description={
+                        resultCount > 0
+                            ? `${resultCount} ${resultCount === 1 ? 'producto disponible' : 'productos disponibles'}`
+                            : rawSearchQuery ? `Sin resultados para "${rawSearchQuery}"` : 'Catálogo en actualización'
+                    }
+                    action={
+                        whatsappHref ? (
+                            <a href={whatsappHref} target="_blank" rel="noreferrer noopener" className="inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition hover:brightness-95" style={{ backgroundColor: theme.brand, color: theme.onBrand }} title="Abre el chat de WhatsApp para pedir" aria-label="Pedir por WhatsApp: abre el chat de WhatsApp">
+                                <FaWhatsapp className="h-4 w-4" />
+                                Pedir por WhatsApp
+                            </a>
+                        ) : null
+                    }
+                    items={visibleProducts}
+                    getItemKey={(product) => product.id}
+                    renderItem={(product) => (
+                        <StorefrontProductCard
+                            product={product}
+                            store={store}
+                            theme={theme}
+                            isAdmin={isAdmin}
+                            editing={openingEditId === String(product.id)}
+                            deleting={deletingIds.includes(String(product.id))}
+                            onEdit={() => {
+                                setOpeningEditId(String(product.id))
+                                setEditingProduct(product)
+                                setModalOpen(true)
+                                window.setTimeout(() => setOpeningEditId((current) => (current === String(product.id) ? null : current)), 250)
+                            }}
+                            onDelete={() => setProductPendingDelete(product)}
+                        />
+                    )}
+                    emptyMessage={rawSearchQuery ? `No se encontraron productos para "${rawSearchQuery}".` : 'No hay productos disponibles por el momento.'}
+                    footer={
+                        hasMoreProducts ? (
+                            <button type="button" className="rounded-full px-6 py-2.5 text-sm font-semibold shadow-sm transition hover:brightness-95" style={{ backgroundColor: theme.brand, color: theme.onBrand }} onClick={handleLoadMore}>
+                                Ver más productos
+                            </button>
+                        ) : null
+                    }
+                />
+
+                {associate?.enabled ? (
+                    <section id="vender" className="mx-auto max-w-7xl px-5 pb-14 sm:px-8">
+                        <div className="rounded-3xl border p-6 sm:p-8" style={{ backgroundColor: theme.cardBg, borderColor: theme.border, color: theme.text }}>
+                            <h2 className="text-2xl font-bold" style={{ color: theme.text }}>{associate.title}</h2>
+                            <p className="mt-3 max-w-3xl text-sm leading-6 font-semibold" style={{ color: theme.mutedText }}>{associate.intro}</p>
+                            <ul className="mt-4 space-y-2 text-sm leading-6" style={{ color: theme.mutedText }}>
+                                {associate.bullets.map((b) => (
+                                    <li key={b} className="flex items-start gap-2">
+                                        <FiCheckCircle className="mt-0.5 shrink-0 text-green-600" />
+                                        <span>{b}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                            {whatsappDigits ? (
+                                <div className="mt-4 flex flex-wrap items-center gap-3">
+                                    <a
+                                        href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent(associate.ctaMessage || greeting)}`}
+                                        target="_blank"
+                                        rel="noreferrer noopener"
+                                        className="rounded-full px-4 py-2 text-sm font-semibold text-white transition hover:brightness-95"
+                                        style={{ background: theme.brand }}
+                                    >
+                                        {associate.ctaLabel || 'Contáctanos por WhatsApp'}
+                                    </a>
+                                </div>
+                            ) : null}
+                        </div>
+                    </section>
+                ) : null}
+
+                {catalogs.length > 0 ? (
+                    <section id="catalogos" className="mx-auto max-w-7xl px-5 pb-14 sm:px-8">
+                        <div className="rounded-3xl border p-6 sm:p-8" style={{ backgroundColor: theme.cardBg, borderColor: theme.border, color: theme.text }}>
+                            <h2 className="text-2xl font-bold" style={{ color: theme.text }}>Catálogos</h2>
+                            <p className="mt-3 max-w-3xl text-sm leading-6" style={{ color: theme.mutedText }}>Solicita el catálogo que necesites por WhatsApp.</p>
+                            <StorefrontCatalogDownloads
+                                catalogs={catalogs}
+                                negocioId={String(store.negocioId)}
+                                whatsappNumber={store.phone}
+                                borderColor={theme.brand}
+                                textColor={store.copy?.catalogTextColor || theme.brandStrong}
+                                badgeClassName={store.copy?.catalogBadgeClass || 'bg-cyan-100 text-cyan-700'}
+                                helperText="Catálogo listo para descargar."
+                            />
+                        </div>
+                    </section>
+                ) : null}
+
+                {store.copy?.aboutText ? (
+                    <section id="info" className="mx-auto max-w-7xl px-5 pb-14 sm:px-8">
+                        <div className="rounded-3xl border p-6 sm:p-8" style={{ backgroundColor: theme.cardBg, borderColor: theme.border, color: theme.text }}>
+                            <h2 className="text-2xl font-bold" style={{ color: theme.text }}>{store.copy.aboutTitle || 'Nosotros'}</h2>
+                            <p className="mt-3 max-w-3xl text-sm leading-6" style={{ color: theme.mutedText }}>{store.copy.aboutText}</p>
+                        </div>
+                    </section>
+                ) : null}
+            </main>
+            <StorefrontFooter store={store} />
+            <MobileMenu primary={theme.brand} backgroundColor={theme.cardBg} textColor={theme.text} inactiveTextColor={theme.mutedText} activeTextColor={theme.onBrand}>
+                <MobileMenuItem id="productos" label="Productos" icon={<FiHome className="h-6 w-6" />} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
+                <MobileMenuItem id="nosotros" label="Nosotros" icon={<FiMenu className="h-6 w-6" />} targetId="info" />
+                <MobileMenuItem id="promos" label="Promos" icon={<FiStar className="h-6 w-6" />} targetId="promos" />
+                <MobileMenuItem id="contacto" label="Contáctanos" icon={<span className="rounded-full bg-[#25D366] p-1 text-white"><FaWhatsapp className="h-4 w-4" /></span>} href={whatsappHref ?? undefined} external />
+            </MobileMenu>
+
+            <EditProductModal
+                isOpen={isModalOpen}
+                key={editingProduct?.id ?? 'none'}
+                product={editingProduct}
+                isSaving={Boolean(editingProduct) && savingProductId === String(editingProduct?.id)}
+                onCancel={() => { setModalOpen(false); setEditingProduct(null) }}
+                onSave={async (payload) => {
+                    if (!editingProduct) return
+                    const id = String(editingProduct.id)
+                    setSavingProductId(id)
+                    const resolvedNegocioId = (payload as { negocioId?: number | null }).negocioId ?? editingProduct.negocioId ?? (store.negocioId ? Number(store.negocioId) : undefined)
+                    try {
+                        let res: Response
+                        const p = payload as { imageFile?: File | null; name?: string; description?: string; price?: number | null; promotionPrice?: string | null; pieces?: number | null; details?: { label: string; value: string }[]; category?: string }
+                        if (p.imageFile) {
+                            const form = new FormData()
+                            form.append('title', String(p.name ?? editingProduct.name))
+                            if (p.description !== undefined) form.append('description', String(p.description))
+                            if (p.price !== undefined && p.price !== null) form.append('price', String(p.price))
+                            if (p.promotionPrice !== undefined && p.promotionPrice !== null) form.append('promotionPrice', String(p.promotionPrice))
+                            if (p.pieces !== undefined && p.pieces !== null) form.append('pieces', String(p.pieces))
+                            if (p.details !== undefined) form.append('details', JSON.stringify(p.details))
+                            if (resolvedNegocioId !== undefined) form.append('negocioId', String(resolvedNegocioId))
+                            if (p.category) form.append('category', String(p.category))
+                            form.append('imageFile', p.imageFile)
+                            res = await fetch(`/api/products/${id}`, { method: 'PUT', body: form })
+                        } else {
+                            res = await fetch(`/api/products/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, negocioId: resolvedNegocioId }) })
+                        }
+                        if (res.ok) {
+                            const body = (await res.json().catch(() => ({}))) as { data?: any }
+                            const updated = body.data ?? null
+                            if (updated) {
+                                setProducts((prev) => prev.map((it) => {
+                                    if (String(it.id) !== id) return it
+                                    const fmt = (v: number | string) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(v))
+                                    const newPrice = updated.price != null ? fmt(updated.price) : (p.price ? fmt(p.price) : it.price)
+                                    const promoRaw = updated.promotionPrice ?? p.promotionPrice
+                                    const newPromotionPrice = promoRaw === null ? undefined : (promoRaw !== undefined && String(promoRaw) !== '' ? fmt(promoRaw) : it.promotionPrice)
+                                    const updatedCategory = typeof updated.category === 'object' && updated.category ? updated.category.name : updated.category
+                                    return {
+                                        ...it,
+                                        name: String(updated.title || updated.name || p.name || it.name),
+                                        description: String(updated.description ?? p.description ?? it.description ?? ''),
+                                        pieces: updated.pieces ?? updated.stock ?? p.pieces ?? it.pieces,
+                                        details: updated.details ?? p.details ?? it.details,
+                                        image: String(updated.image ?? it.image ?? ''),
+                                        negocioId: updated.negocioId ?? resolvedNegocioId ?? it.negocioId ?? null,
+                                        category: String(updatedCategory || p.category || it.category || ''),
+                                        price: newPrice,
+                                        promotionPrice: newPromotionPrice,
+                                    }
+                                }))
+                            }
+                            setToast({ message: 'Producto actualizado correctamente.', type: 'success' })
+                            setModalOpen(false)
+                            setEditingProduct(null)
+                        } else {
+                            setToast({ message: 'No se pudo actualizar el producto.', type: 'error' })
+                        }
+                    } catch {
+                        setToast({ message: 'Error al actualizar el producto.', type: 'error' })
+                    } finally {
+                        setSavingProductId(null)
+                    }
+                }}
+            />
+
+            <ConfirmModal
+                isOpen={Boolean(productPendingDelete)}
+                title="Eliminar producto"
+                description={productPendingDelete ? `¿Eliminar "${productPendingDelete.name}"? Esta acción no se puede deshacer.` : ''}
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                isLoading={productPendingDelete != null && deletingIds.includes(String(productPendingDelete.id))}
+                onCancel={() => setProductPendingDelete(null)}
+                onConfirm={handleConfirmDelete}
+            />
+
+            {toast ? <ToastMessage message={toast.message} type={toast.type} onClose={() => setToast(null)} /> : null}
+        </div>
+    )
+}

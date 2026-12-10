@@ -3,18 +3,10 @@ import React, { useState, useRef, useEffect } from 'react'
 import Link from 'next/link'
 import { useAuth } from '@/contexts/AuthContext'
 import { useRouter } from 'next/navigation'
+import { storefronts } from '@/app/lib/stores/registry'
 
-type MenuItem = {
-    label: string
-    href?: string
-    onClick?: () => void
-}
-
-type Props = {
-    src?: string
-    name?: string
-    items?: MenuItem[]
-}
+type MenuItem = { label: string; href?: string; onClick?: () => void }
+type Props = { src?: string; name?: string; items?: MenuItem[] }
 
 export default function Avatar({ src, name = 'Cuenta', items }: Props) {
     const [open, setOpen] = useState(false)
@@ -24,13 +16,7 @@ export default function Avatar({ src, name = 'Cuenta', items }: Props) {
     const [currentPath, setCurrentPath] = useState('/')
 
     useEffect(() => {
-        try {
-            const p = window.location.pathname || '/'
-            const s = window.location.search || ''
-            setCurrentPath(p + s)
-        } catch (e) {
-            setCurrentPath('/')
-        }
+        try { setCurrentPath((window.location.pathname || '/') + (window.location.search || '')) } catch { setCurrentPath('/') }
     }, [])
 
     useEffect(() => {
@@ -42,16 +28,12 @@ export default function Avatar({ src, name = 'Cuenta', items }: Props) {
         return () => document.removeEventListener('click', onDoc)
     }, [])
 
-    // `currentPath` is populated on the client to avoid using next/navigation hooks
-    // during prerender which can cause build-time errors.
+    const matchedStore = storefronts.find((s) => currentPath.startsWith(s.storeBasePath))
+    const adminBasePath = matchedStore?.storeBasePath ?? '/bazarcito'
+
     let defaultItems: MenuItem[] = []
     if (auth?.user) {
-        // show admin-only actions
         const isAdmin = String(auth.user?.role?.name || '').toLowerCase() === 'admin'
-        const isMarronPath = currentPath.startsWith('/marron')
-        const isCremeriaPath = currentPath.startsWith('/cremeria')
-        const isBetterwarePath = currentPath.startsWith('/tienda-betterware')
-        const adminBasePath = isMarronPath ? '/marron' : isCremeriaPath ? '/cremeria' : isBetterwarePath ? '/tienda-betterware' : '/bazarcito'
         if (isAdmin) defaultItems.push({ label: 'Agregar productos', href: `${adminBasePath}/products/new` })
         if (isAdmin) defaultItems.push({ label: 'Crear promociones', href: `${adminBasePath}/promotions/new` })
         if (isAdmin) defaultItems.push({ label: 'Subir catalogo', href: `${adminBasePath}/catalog` })
@@ -71,32 +53,15 @@ export default function Avatar({ src, name = 'Cuenta', items }: Props) {
         const words = source.split(/\s+/).filter(Boolean)
         if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase()
         const first = words[0]
-        if (first.includes('@')) {
-            const local = first.split('@')[0]
-            return (local.slice(0, 2)).toUpperCase()
-        }
+        if (first.includes('@')) return (first.split('@')[0].slice(0, 2)).toUpperCase()
         return (first.slice(0, 2)).toUpperCase()
     }
     const initials = user ? getInitials(user?.name, user?.email) : ''
-    const logoutRedirectPath = currentPath.startsWith('/marron')
-        ? '/marron'
-        : currentPath.startsWith('/cremeria')
-            ? '/cremeria'
-            : currentPath.startsWith('/tienda-betterware')
-                ? '/tienda-betterware'
-                : currentPath.startsWith('/bazarcito')
-                    ? '/bazarcito'
-                    : '/'
+    const logoutRedirectPath = matchedStore?.storeBasePath ?? '/'
 
     return (
         <div className="relative" ref={ref}>
-            <button
-                aria-haspopup="true"
-                aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
-                className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-pink-300 p-1"
-                title={displayName}
-            >
+            <button aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 rounded-full focus:outline-none focus:ring-2 focus:ring-pink-300 p-1" title={displayName}>
                 {user ? (
                     <div className="w-10 h-10 rounded-full flex items-center justify-center font-semibold bg-pink-600 text-white">
                         <span className="text-sm">{initials}</span>
@@ -127,7 +92,6 @@ export default function Avatar({ src, name = 'Cuenta', items }: Props) {
                             </div>
                         </div>
                     )}
-
                     <div className="py-1">
                         {menu.map((it, i) => {
                             const label = String(it.label)

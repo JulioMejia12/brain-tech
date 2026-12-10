@@ -1,0 +1,40 @@
+import type { StorefrontConfig } from '../storefrontConfig'
+
+export const marronStore: StorefrontConfig = {
+    slug: 'marron',
+    name: 'Marron',
+    slogan: '',
+    negocioId: process.env.NEXT_PUBLIC_MARRON_NEGOCIO_ID || '2',
+    phone: process.env.NEXT_PUBLIC_MARRON_PHONE || '',
+    storeBasePath: '/marron',
+    logo: 'https://res.cloudinary.com/ddfj0omil/image/upload/v1773025521/marron_wvbpfi.png',
+    theme: {
+        pageBg: '#d0d2ce',
+        surface: '#6f4828',
+        cardBg: '#FFFFFF',
+        text: '#111111',
+        mutedText: '#4B5563',
+        border: '#d9c7b5',
+        brand: '#895129',
+        brandStrong: '#6f3f1f',
+        onBrand: '#FFFFFF',
+        accent: '#f3e8df',
+        chip: '#f3e8df',
+    },
+    defaultCategory: 'Productos de temporada',
+    copy: {
+        aboutTitle: 'Nosotros',
+        aboutText: 'En Marron encontrarás productos prácticos para tu hogar, con atención directa por WhatsApp.',
+        whatsappGreeting: 'Hola, me interesan los productos de {store}.',
+        catalogBadgeClass: 'bg-amber-100 text-amber-800',
+        catalogTextColor: '#7a4b16',
+        associate: {
+            enabled: true,
+            title: 'Conviértete en Asociado Betterware y Tupperware',
+            intro: 'Empieza a vender productos Betterware ó Tupperware y genera ingresos extra con horarios flexibles y apoyo de nuestro equipo.',
+            bullets: ['Gana por tus ventas', 'Productos fáciles de vender', 'Atención personalizada', 'Crece con nosotros'],
+            ctaLabel: 'Contáctanos por WhatsApp',
+            ctaMessage: 'Hola, me interesan los productos de Marron. ¿Me pueden compartir información y promociones disponibles?',
+        },
+    },
+}

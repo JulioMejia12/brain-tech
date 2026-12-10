@@ -2,72 +2,36 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { getBazarcitoProductById } from '../../../lib/products'
-import { getMarronProductById } from '../../../marron/services/products'
-import { getCremeriaProductById } from '../../../cremeria/services/products'
+import { storefronts } from '@/app/lib/stores/registry'
+import { productServiceBySlug } from '@/app/lib/stores/productServices'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://brain-tech-kappa.vercel.app'
-
-type ShareStore = 'bazarcito' | 'marron' | 'cremeria'
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.localhub.online'
 
 const toAbsoluteUrl = (value: string) => {
     if (!value) return siteUrl
     return value.startsWith('http') ? value : `${siteUrl}${value}`
 }
-
 const toShareImageUrl = (value: string) => {
     const absolute = toAbsoluteUrl(value)
     if (!absolute.includes('/upload/')) return absolute
     return absolute.replace('/upload/', '/upload/f_jpg,q_auto:good,c_limit,w_1200/')
 }
-
-function getStoreFromSearchParams(searchParams?: { [key: string]: string | string[] | undefined }): ShareStore {
+function getStoreFromSearchParams(searchParams?: { [key: string]: string | string[] | undefined }) {
     const rawStore = searchParams?.store
     const store = Array.isArray(rawStore) ? rawStore[0] : rawStore
-    if (store === 'marron' || store === 'cremeria') return store
-    return 'bazarcito'
+    return storefronts.find((s) => s.slug === store)?.slug || 'bazarcito'
 }
-
-async function getProductByStore(store: ShareStore, id: string) {
-    if (store === 'marron') return getMarronProductById(id)
-    if (store === 'cremeria') return getCremeriaProductById(id)
-    return getBazarcitoProductById(id)
+async function getProductByStore(store: string, id: string) {
+    const fn = productServiceBySlug[store]
+    return fn ? fn(id) : productServiceBySlug['bazarcito'](id)
 }
-
-function getStoreConfig(store: ShareStore) {
-    if (store === 'marron') {
-        return {
-            name: 'Marron',
-            accent: '#b45309',
-            background: '#f7efe9',
-            listingHref: '/marron',
-            detailHref: '/marron/product',
-            descriptionFallback: 'Disponible en Marron.',
-        }
-    }
-
-    if (store === 'cremeria') {
-        return {
-            name: 'Cremería online',
-            accent: '#0ea5a4',
-            background: '#fff4fb',
-            listingHref: '/cremeria',
-            detailHref: '/cremeria/product',
-            descriptionFallback: 'Disponible en Cremería online.',
-        }
-    }
-
-    return {
-        name: 'Bazarcito',
-        accent: '#db2777',
-        background: '#fff4fb',
-        listingHref: '/bazarcito',
-        detailHref: '/bazarcito/product',
-        descriptionFallback: 'Disponible en Bazarcito.',
-    }
+function getStoreConfig(store: string) {
+    const found = storefronts.find((s) => s.slug === store)
+    if (found) return { name: found.name, accent: found.theme.brand, background: found.theme.pageBg, listingHref: found.storeBasePath, detailHref: `${found.storeBasePath}/product`, descriptionFallback: `Disponible en ${found.name}.` }
+    return { name: 'Bazarcito', accent: '#db2777', background: '#fff4fb', listingHref: '/bazarcito', detailHref: '/bazarcito/product', descriptionFallback: 'Disponible en Bazarcito.' }
 }
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }): Promise<Metadata> {
@@ -75,94 +39,24 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
         const { id } = await params
         const resolvedSearchParams = searchParams ? await searchParams : undefined
         const store = getStoreFromSearchParams(resolvedSearchParams)
-
-        // If preview requested for Cremería, return minimal metadata and avoid fetching product data
-        if (store === 'cremeria') {
-            const productUrl = `${siteUrl}/cremeria/product/${id}`
-            return {
-                metadataBase: new URL(siteUrl),
-                title: 'Producto Cremería',
-                description: 'Vista previa de producto Cremería',
-                alternates: { canonical: productUrl },
-                openGraph: { type: 'website', url: productUrl, siteName: 'Cremería online', title: 'Producto Cremería', description: 'Vista previa de producto Cremería' },
-            }
-        }
-
         const storeConfig = getStoreConfig(store)
         const product = await getProductByStore(store, id)
-
-        if (!product) {
-            return {
-                metadataBase: new URL(siteUrl),
-                title: 'Producto no encontrado',
-                description: `Producto no encontrado en ${storeConfig.name}`,
-            }
-        }
-
+        if (!product) return { metadataBase: new URL(siteUrl), title: 'Producto no encontrado', description: `Producto no encontrado en ${storeConfig.name}` }
         const shareUrl = `${siteUrl}/share/product/${product.id}?store=${store}`
-        const productUrl = `${siteUrl}${storeConfig.detailHref}/${product.id}`
         const imageUrl = toAbsoluteUrl(product.image)
         const shareImageUrl = toShareImageUrl(product.image)
-        const guessImageType = (u: string) => {
-            if (!u) return 'image/jpeg'
-            if (/\.png(\?|$)/i.test(u)) return 'image/png'
-            if (/\.webp(\?|$)/i.test(u)) return 'image/webp'
-            if (/\.svg(\?|$)/i.test(u)) return 'image/svg+xml'
-            return 'image/jpeg'
-        }
-        const imageType = shareImageUrl !== imageUrl ? 'image/jpeg' : guessImageType(imageUrl)
+        const imageType = shareImageUrl !== imageUrl ? 'image/jpeg' : (/\.png(\?|$)/i.test(imageUrl) ? 'image/png' : /\.webp(\?|$)/i.test(imageUrl) ? 'image/webp' : 'image/jpeg')
         const description = product.description?.trim() || `Descubre ${product.name} en ${storeConfig.name} por ${product.price}.`
-
         return {
             metadataBase: new URL(siteUrl),
             title: product.name,
             description,
-            keywords: [product.name, product.category, storeConfig.name, 'WhatsApp', 'producto'],
-            alternates: {
-                canonical: productUrl,
-            },
-            openGraph: {
-                type: 'website',
-                locale: 'es_MX',
-                url: shareUrl,
-                siteName: storeConfig.name,
-                title: product.name,
-                description,
-                images: [
-                    {
-                        url: shareImageUrl,
-                        secureUrl: shareImageUrl,
-                        type: imageType,
-                        alt: product.name,
-                        width: 1200,
-                        height: 630,
-                    },
-                ],
-            },
-            twitter: {
-                card: 'summary_large_image',
-                site: '@braintech',
-                title: product.name,
-                description,
-                images: [shareImageUrl],
-            },
-            other: {
-                'og:image:secure_url': shareImageUrl,
-                'og:image:type': imageType,
-                'og:description': description,
-                'twitter:description': description,
-            },
+            alternates: { canonical: shareUrl },
+            openGraph: { type: 'website', locale: 'es_MX', url: shareUrl, siteName: storeConfig.name, title: product.name, description, images: [{ url: shareImageUrl, secureUrl: shareImageUrl, type: imageType, alt: product.name, width: 1200, height: 630 }] },
+            twitter: { card: 'summary_large_image', title: product.name, description, images: [shareImageUrl] },
         }
-    } catch (err) {
-        console.error('generateMetadata failed for share/product:', err)
-        const fallbackProductUrl = `${siteUrl}/cremeria/product/${(await params).id}`
-        return {
-            metadataBase: new URL(siteUrl),
-            title: 'Producto',
-            description: 'Vista previa de producto',
-            alternates: { canonical: fallbackProductUrl },
-            openGraph: { type: 'website', url: fallbackProductUrl, siteName: 'Cremería online', title: 'Producto', description: 'Vista previa de producto' },
-        }
+    } catch {
+        return { metadataBase: new URL(siteUrl), title: 'Producto', description: 'Vista previa de producto' }
     }
 }
 
@@ -171,60 +65,27 @@ export default async function ShareProductPage({ params, searchParams }: { param
     const resolvedSearchParams = searchParams ? await searchParams : undefined
     const store = getStoreFromSearchParams(resolvedSearchParams)
     const storeConfig = getStoreConfig(store)
-    const previewParam = Array.isArray((resolvedSearchParams as any)?.preview) ? (resolvedSearchParams as any).preview[0] : (resolvedSearchParams as any)?.preview
-    const previewSegment = previewParam ? `?preview=${encodeURIComponent(String(previewParam))}` : ''
-
-    // For Cremería, redirect directly to the product detail route to avoid relying on the preview route
-    if (store === 'cremeria') {
-        const redirectTo = `${storeConfig.detailHref}/${id}${previewSegment}`
-        return redirect(redirectTo)
-    }
-
     const product = await getProductByStore(store, id)
-
-    if (!product) return notFound()
-    const shareLinkVisible = `${siteUrl}/share/product/${product.id}?store=${store}${previewSegment}`
-    const hostDomain = new URL(siteUrl).host
-
+    const isPreview = resolvedSearchParams?.preview !== undefined
+    if (!product) notFound()
+    if (!isPreview) redirect(`${storeConfig.detailHref}/${product.id}`)
     return (
-        <main className="min-h-screen py-10 px-4" style={{ background: storeConfig.background }}>
-            <div className="max-w-2xl mx-auto bg-white rounded-3xl shadow-lg overflow-hidden">
-                <div className="relative h-80 bg-gray-100">
-                    <Image
-                        src={product.image}
-                        alt={product.name}
-                        fill
-                        unoptimized
-                        style={{ objectFit: 'cover' }}
-                    />
+        <main className="min-h-screen px-4 py-8" style={{ background: storeConfig.background }}>
+            <article className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-white/70 bg-white shadow-sm">
+                <div className="relative aspect-[4/5] w-full bg-gray-100">
+                    <Image src={product.image} alt={product.name} fill priority sizes="(max-width: 768px) 100vw, 768px" className="object-contain" />
                 </div>
-                <div className="p-6">
-                    <p className="text-sm font-semibold mb-2" style={{ color: storeConfig.accent }}>Vista previa para compartir</p>
-                    <h1 className="text-3xl font-extrabold mb-3">{product.name}</h1>
-                    <p className="text-xl font-semibold mb-4" style={{ color: storeConfig.accent }}>{product.price}</p>
-                    <p className="text-gray-700 leading-7 mb-4">{product.description || storeConfig.descriptionFallback}</p>
-                    <div className="mb-4 text-sm text-gray-600">
-                        <div className="mb-1">{hostDomain}</div>
-                        <a href={shareLinkVisible} className="break-words text-green-600 underline">{shareLinkVisible}</a>
-                    </div>
-                    <div className="flex flex-wrap gap-3">
-                        <Link
-                            href={`${storeConfig.detailHref}/${product.id}`}
-                            className="inline-block px-4 py-2 rounded text-white font-semibold"
-                            style={{ background: storeConfig.accent }}
-                        >
-                            Ver detalle del producto
-                        </Link>
-                        <Link
-                            href={storeConfig.listingHref}
-                            className="inline-block px-4 py-2 rounded border font-semibold"
-                            style={{ borderColor: `${storeConfig.accent}33`, color: storeConfig.accent }}
-                        >
-                            Ver más productos
-                        </Link>
+                <div className="space-y-4 p-6">
+                    <p className="text-sm font-semibold uppercase tracking-wide" style={{ color: storeConfig.accent }}>{product.category}</p>
+                    <h1 className="text-3xl font-extrabold text-gray-900">{product.name}</h1>
+                    <p className="text-2xl font-bold text-gray-900">{product.price}</p>
+                    <p className="text-base leading-7 text-gray-700">{product.description?.trim() || storeConfig.descriptionFallback}</p>
+                    <div className="flex flex-wrap gap-3 pt-2">
+                        <Link href={`${storeConfig.detailHref}/${product.id}`} className="inline-flex items-center rounded-full px-5 py-3 text-sm font-semibold text-white" style={{ background: storeConfig.accent }}>Ver producto</Link>
+                        <Link href={storeConfig.listingHref} className="inline-flex items-center rounded-full border border-gray-200 px-5 py-3 text-sm font-semibold text-gray-700">Ir a {storeConfig.name}</Link>
                     </div>
                 </div>
-            </div>
+            </article>
         </main>
     )
 }
