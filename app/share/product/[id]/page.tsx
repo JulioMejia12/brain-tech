@@ -19,10 +19,30 @@ const toShareImageUrl = (value: string) => {
     if (!absolute.includes('/upload/')) return absolute
     return absolute.replace('/upload/', '/upload/f_jpg,q_auto:good,c_limit,w_1200/')
 }
+
+function toShareImageFallbackUrl(value: string) {
+    const absolute = toAbsoluteUrl(value)
+    if (!absolute.includes('/upload/')) return absolute
+    // Lighter fallback for very heavy originals (common WhatsApp scraper limit issues).
+    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:eco,c_limit,w_800/')
+}
+
+function getShareImageUrls(value: string) {
+    const absolute = toAbsoluteUrl(value)
+    const optimized = toShareImageUrl(value)
+    const fallback = toShareImageFallbackUrl(value)
+    const urls = [optimized, fallback, absolute].filter(Boolean)
+    return Array.from(new Set(urls))
+}
 function getStoreFromSearchParams(searchParams?: { [key: string]: string | string[] | undefined }) {
     const rawStore = searchParams?.store
     const store = Array.isArray(rawStore) ? rawStore[0] : rawStore
-    return storefronts.find((s) => s.slug === store)?.slug || 'bazarcito'
+    const bySlug = storefronts.find((s) => s.slug === store)
+    if (bySlug) return bySlug.slug
+    const rawNegocio = searchParams?.negocioId
+    const negocioId = Array.isArray(rawNegocio) ? rawNegocio[0] : rawNegocio
+    const byNegocio = storefronts.find((s) => String(s.negocioId) === String(negocioId))
+    return byNegocio?.slug || 'bazarcito'
 }
 async function getProductByStore(store: string, id: string) {
     const fn = productServiceBySlug[store]
@@ -44,16 +64,18 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
         if (!product) return { metadataBase: new URL(siteUrl), title: 'Producto no encontrado', description: `Producto no encontrado en ${storeConfig.name}` }
         const shareUrl = `${siteUrl}/share/product/${product.id}?store=${store}`
         const imageUrl = toAbsoluteUrl(product.image)
-        const shareImageUrl = toShareImageUrl(product.image)
-        const imageType = shareImageUrl !== imageUrl ? 'image/jpeg' : (/\.png(\?|$)/i.test(imageUrl) ? 'image/png' : /\.webp(\?|$)/i.test(imageUrl) ? 'image/webp' : 'image/jpeg')
+        const shareImageUrls = getShareImageUrls(product.image)
+        const primaryShareImageUrl = shareImageUrls[0] || imageUrl
+        const imageType = primaryShareImageUrl !== imageUrl ? 'image/jpeg' : (/\.png(\?|$)/i.test(imageUrl) ? 'image/png' : /\.webp(\?|$)/i.test(imageUrl) ? 'image/webp' : 'image/jpeg')
         const description = product.description?.trim() || `Descubre ${product.name} en ${storeConfig.name} por ${product.price}.`
         return {
             metadataBase: new URL(siteUrl),
             title: product.name,
             description,
             alternates: { canonical: shareUrl },
-            openGraph: { type: 'website', locale: 'es_MX', url: shareUrl, siteName: storeConfig.name, title: product.name, description, images: [{ url: shareImageUrl, secureUrl: shareImageUrl, type: imageType, alt: product.name, width: 1200, height: 630 }] },
-            twitter: { card: 'summary_large_image', title: product.name, description, images: [shareImageUrl] },
+            openGraph: { type: 'website', locale: 'es_MX', url: shareUrl, siteName: storeConfig.name, title: product.name, description, images: shareImageUrls.map((url) => ({ url, secureUrl: url, type: imageType, alt: product.name, width: 1200, height: 630 })) },
+            twitter: { card: 'summary_large_image', title: product.name, description, images: [primaryShareImageUrl] },
+            other: { 'og:image:secure_url': primaryShareImageUrl, 'og:image:type': imageType },
         }
     } catch {
         return { metadataBase: new URL(siteUrl), title: 'Producto', description: 'Vista previa de producto' }

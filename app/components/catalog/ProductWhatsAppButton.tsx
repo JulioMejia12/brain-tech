@@ -14,8 +14,9 @@ export type ProductWhatsAppButtonProps = {
     product: Product
     whatsappNumber: string
     storeBasePath: string
+    storeSlug?: string
     shareBaseUrl?: string
-    productPath?: 'detail' | 'store'
+    productPath?: 'detail' | 'store' | 'share'
     includePreview?: boolean
     label?: string
     showIcon?: boolean
@@ -30,6 +31,7 @@ export default function ProductWhatsAppButton({
     product,
     whatsappNumber,
     storeBasePath,
+    storeSlug,
     shareBaseUrl,
     productPath = 'detail',
     includePreview,
@@ -47,6 +49,7 @@ export default function ProductWhatsAppButton({
         setRequesting(true)
         const productUrl = buildProductShareUrl(product, {
             storeBasePath,
+            storeSlug,
             shareBaseUrl,
             productPath,
             includePreview,

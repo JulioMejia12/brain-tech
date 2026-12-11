@@ -12,8 +12,9 @@ import ButtonSpinner from '../ui/ButtonSpinner'
 export type ProductWhatsAppShareButtonProps = {
     product: ShareableProduct
     storeBasePath: string
+    storeSlug?: string
     shareBaseUrl?: string
-    productPath?: 'detail' | 'store'
+    productPath?: 'detail' | 'store' | 'share'
     includePreview?: boolean
     storeName?: string
     label?: string
@@ -30,6 +31,7 @@ const defaultClassName =
 export default function ProductWhatsAppShareButton({
     product,
     storeBasePath,
+    storeSlug,
     shareBaseUrl,
     productPath = 'detail',
     includePreview,
@@ -50,6 +52,7 @@ export default function ProductWhatsAppShareButton({
         const result = openProductWhatsAppShare({
             product,
             storeBasePath,
+            storeSlug,
             shareBaseUrl,
             productPath,
             includePreview,

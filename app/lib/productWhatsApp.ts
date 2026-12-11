@@ -9,8 +9,9 @@ export type ProductWhatsAppProduct = Pick<
 
 export type ProductShareUrlOptions = {
     storeBasePath?: string
+    storeSlug?: string
     shareBaseUrl?: string
-    productPath?: 'detail' | 'store'
+    productPath?: 'detail' | 'store' | 'share'
     includePreview?: boolean
 }
 
@@ -37,17 +38,21 @@ export function buildProductShareUrl(
             ? options.shareBaseUrl || DEFAULT_SHARE_BASE_URL
             : browserOrigin
     const storeBasePath = (options.storeBasePath || '/').replace(/\/$/, '')
+    const storeSlug = options.storeSlug || (storeBasePath !== '/' ? storeBasePath.replace(/^\//, '') : undefined)
     const productPath = options.productPath ?? 'detail'
-    const path =
-        productPath === 'store'
+    const useShareRoute = productPath === 'share'
+    const path = useShareRoute
+        ? `/share/product/${product.id}`
+        : productPath === 'store'
             ? storeBasePath || '/'
             : `${storeBasePath}/product/${product.id}`
     const url = new URL(path, baseUrl)
 
+    if (useShareRoute && storeSlug) url.searchParams.set('store', storeSlug)
     url.searchParams.set('utm_source', 'whatsapp')
     url.searchParams.set('utm_medium', 'share')
 
-    if (options.includePreview ?? productPath === 'detail') {
+    if (options.includePreview ?? (productPath === 'detail' || productPath === 'share')) {
         const nonce = `${Date.now()}-${Math.floor(Math.random() * 100000)}`
         url.searchParams.set('preview', nonce)
         url.searchParams.set('force_preview', '1')

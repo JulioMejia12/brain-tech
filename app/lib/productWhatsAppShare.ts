@@ -14,8 +14,9 @@ export type ShareableProduct = Pick<
 
 export type ProductShareLinkOptions = {
     storeBasePath?: string
+    storeSlug?: string
     shareBaseUrl?: string
-    productPath?: 'detail' | 'store'
+    productPath?: 'detail' | 'store' | 'share'
     includePreview?: boolean
 }
 
@@ -45,17 +46,21 @@ export function buildProductShareLink(
     options: ProductShareLinkOptions = {},
 ) {
     const storeBasePath = (options.storeBasePath || '/').replace(/\/+$/, '') || '/'
+    const storeSlug = options.storeSlug || (storeBasePath !== '/' ? storeBasePath.replace(/^\//, '') : undefined)
     const productPath = options.productPath ?? 'detail'
-    const path =
-        productPath === 'store'
+    const useShareRoute = productPath === 'share'
+    const path = useShareRoute
+        ? `/share/product/${encodeURIComponent(product.id)}`
+        : productPath === 'store'
             ? storeBasePath
             : `${storeBasePath === '/' ? '' : storeBasePath}/product/${encodeURIComponent(product.id)}`
     const url = new URL(path || '/', resolveBaseUrl(options.shareBaseUrl))
 
+    if (useShareRoute && storeSlug) url.searchParams.set('store', storeSlug)
     url.searchParams.set('utm_source', 'whatsapp')
     url.searchParams.set('utm_medium', 'share')
 
-    if (options.includePreview ?? productPath === 'detail') {
+    if (options.includePreview ?? (productPath === 'detail' || productPath === 'share')) {
         const nonce = `${Date.now()}-${Math.floor(Math.random() * 100000)}`
         url.searchParams.set('preview', nonce)
         url.searchParams.set('force_preview', '1')

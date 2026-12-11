@@ -55,9 +55,9 @@ export default function StorefrontProductDetail({ product, store }: { product: P
                             </div>
                         ) : null}
                         <div className="flex flex-wrap items-center gap-3">
-                            <ProductWhatsAppShareButton product={product} label="Compartir" storeBasePath={store.storeBasePath} productPath="detail" storeName={store.name} className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70" style={{ color: theme.brand, borderColor: theme.brand, backgroundColor: theme.cardBg }} />
+                            <ProductWhatsAppShareButton product={product} label="Compartir" storeBasePath={store.storeBasePath} storeSlug={store.slug} productPath="share" storeName={store.name} className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70" style={{ color: theme.brand, borderColor: theme.brand, backgroundColor: theme.cardBg }} />
                             {whatsappDigits ? (
-                                <ProductWhatsAppButton product={product} whatsappNumber={whatsappDigits} storeBasePath={store.storeBasePath} productPath="detail" label="Pedir" className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70" style={{ backgroundColor: theme.brand, color: theme.onBrand }} />
+                                <ProductWhatsAppButton product={product} whatsappNumber={whatsappDigits} storeBasePath={store.storeBasePath} storeSlug={store.slug} productPath="share" label="Pedir" className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70" style={{ backgroundColor: theme.brand, color: theme.onBrand }} />
                             ) : (
                                 <span className="text-sm" style={{ color: theme.mutedText }}>WhatsApp no disponible por el momento.</span>
                             )}

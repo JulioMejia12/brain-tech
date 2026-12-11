@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { FiTrash2 } from 'react-icons/fi'
 import type { Product } from '../../lib/products'
 import { getWhatsAppDigits } from '../../lib/productWhatsApp'
-import type { StorefrontContactConfig } from '../../lib/storefrontConfig'
+import type { StorefrontConfig } from '../../lib/storefrontConfig'
 import type { StoreTheme } from '../../lib/storeTheme'
 import ButtonSpinner from '../ui/ButtonSpinner'
 import Card from '../ui/Card'
@@ -13,7 +13,7 @@ import ProductWhatsAppShareButton from './ProductWhatsAppShareButton'
 
 export type StorefrontProductCardProps = {
     product: Product
-    store: StorefrontContactConfig
+    store: Pick<StorefrontConfig, 'name' | 'phone' | 'storeBasePath' | 'slug'>
     theme: StoreTheme
     isAdmin?: boolean
     editing?: boolean
@@ -31,7 +31,7 @@ function formatPieces(pieces: number) {
 }
 
 export default function StorefrontProductCard({ product, store, theme, isAdmin, editing, deleting, onEdit, onDelete }: StorefrontProductCardProps) {
-    const { name: storeName, phone, storeBasePath } = store
+    const { name: storeName, phone, storeBasePath, slug } = store
     const whatsappDigits = getWhatsAppDigits(phone)
     const productHref = `${storeBasePath.replace(/\/$/, '')}/product/${product.id}`
 
@@ -140,7 +140,8 @@ export default function StorefrontProductCard({ product, store, theme, isAdmin, 
                         product={product}
                         label="Compartir"
                         storeBasePath={storeBasePath}
-                        productPath="detail"
+                        storeSlug={slug}
+                        productPath="share"
                         storeName={storeName}
                         className="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
                         style={{ color: theme.brand, borderColor: theme.brand, backgroundColor: theme.cardBg }}
@@ -150,7 +151,8 @@ export default function StorefrontProductCard({ product, store, theme, isAdmin, 
                             product={product}
                             whatsappNumber={whatsappDigits}
                             storeBasePath={storeBasePath}
-                            productPath="detail"
+                            storeSlug={slug}
+                            productPath="share"
                             label="Pedir"
                             className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
                             style={{ backgroundColor: theme.brand, color: theme.onBrand }}
