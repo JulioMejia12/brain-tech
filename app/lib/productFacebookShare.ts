@@ -90,12 +90,10 @@ export function buildProductFacebookShare(
         options.quote?.trim() ||
         buildProductFacebookShareMessage(options.product, options.storeName)
 
+    // Facebook solo respeta el parámetro `u` en el sharer web actual.
+    // Enviar `quote`/`hashtag` provoca errores al publicar en grupos.
     const facebookUrl = new URL('https://www.facebook.com/sharer/sharer.php')
     facebookUrl.searchParams.set('u', productUrl)
-    if (message) facebookUrl.searchParams.set('quote', message)
-    if (options.hashtag) {
-        facebookUrl.searchParams.set('hashtag', options.hashtag.replace(/^#/, ''))
-    }
 
     return { productUrl, message, facebookUrl: facebookUrl.toString() }
 }
@@ -120,6 +118,7 @@ export function shareProductViaFacebook(options: ProductFacebookShareOptions) {
 
 function isMobileUserAgent() {
     if (typeof navigator === 'undefined') return false
+    // iPad se comporta como escritorio en el sharer de Facebook (sin grupos).
     return /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)
 }
 
@@ -129,40 +128,6 @@ export function buildMobileFacebookSharerUrl(productUrl: string) {
     return url.toString()
 }
 
-function openFacebookAppSharer(mobileSharerUrl: string, fallbackUrl: string) {
-    if (typeof document === 'undefined') return
-
-    const deepLink = `fb://faceweb/f?href=${encodeURIComponent(mobileSharerUrl)}`
-    const iframe = document.createElement('iframe')
-    iframe.style.display = 'none'
-    document.body.appendChild(iframe)
-
-    let appOpened = false
-    let timer = 0
-
-    const cleanup = () => {
-        window.clearTimeout(timer)
-        document.removeEventListener('visibilitychange', onVisibilityChange)
-        if (iframe.parentNode) iframe.parentNode.removeChild(iframe)
-    }
-    const onVisibilityChange = () => {
-        if (document.hidden) {
-            appOpened = true
-            cleanup()
-        }
-    }
-
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    timer = window.setTimeout(() => {
-        cleanup()
-        if (!appOpened && typeof window !== 'undefined') {
-            window.open(fallbackUrl, '_blank', 'noopener,noreferrer')
-        }
-    }, 1500)
-
-    iframe.src = deepLink
-}
-
 export function shareProductOnFacebook(
     options: ProductFacebookShareOptions,
 ): ProductFacebookShareResult | null {
@@ -170,13 +135,12 @@ export function shareProductOnFacebook(
 
     const result = buildProductFacebookShare(options)
 
-    if (isMobileUserAgent()) {
-        // En móvil, m.facebook.com permite elegir un grupo; primero intenta abrir la app.
-        const mobileSharerUrl = buildMobileFacebookSharerUrl(result.productUrl)
-        openFacebookAppSharer(mobileSharerUrl, mobileSharerUrl)
-        return result
-    }
+    // En móvil se usa el sharer de m.facebook.com directamente en el navegador:
+    // es el que permite elegir y publicar en grupos sin el error de destinatario.
+    const targetUrl = isMobileUserAgent()
+        ? buildMobileFacebookSharerUrl(result.productUrl)
+        : result.facebookUrl
 
-    window.open(result.facebookUrl, '_blank', 'noopener,noreferrer')
+    window.open(targetUrl, '_blank', 'noopener,noreferrer')
     return result
 }
