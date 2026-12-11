@@ -3,7 +3,7 @@ import type { StorefrontConfig } from '../storefrontConfig'
 
 export const bazarcitoStore: StorefrontConfig = {
     slug: 'bazarcito',
-    name: 'Mi Tienda-online',
+    name: 'Mi Tienda Online',
     slogan: 'Betterware, Tupperware y más',
     negocioId: process.env.NEXT_PUBLIC_BAZARCITO_NEGOCIO_ID || process.env.BAZARCITO_NEGOCIO_ID || '1',
     phone: process.env.NEXT_PUBLIC_BAZARCITO_PHONE || process.env.NUMBER_BAZARCITO || '',
