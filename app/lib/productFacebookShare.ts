@@ -118,30 +118,63 @@ export function shareProductViaFacebook(options: ProductFacebookShareOptions) {
     return openProductFacebookShare(options)
 }
 
-function canUseNativeShare() {
-    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false
-    // En móvil el share sheet nativo abre la app de Facebook, donde se puede elegir un grupo.
-    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+function isMobileUserAgent() {
+    if (typeof navigator === 'undefined') return false
+    return /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)
 }
 
-export async function shareProductOnFacebook(
+export function buildMobileFacebookSharerUrl(productUrl: string) {
+    const url = new URL('https://m.facebook.com/sharer/sharer.php')
+    url.searchParams.set('u', productUrl)
+    return url.toString()
+}
+
+function openFacebookAppSharer(mobileSharerUrl: string, fallbackUrl: string) {
+    if (typeof document === 'undefined') return
+
+    const deepLink = `fb://faceweb/f?href=${encodeURIComponent(mobileSharerUrl)}`
+    const iframe = document.createElement('iframe')
+    iframe.style.display = 'none'
+    document.body.appendChild(iframe)
+
+    let appOpened = false
+    let timer = 0
+
+    const cleanup = () => {
+        window.clearTimeout(timer)
+        document.removeEventListener('visibilitychange', onVisibilityChange)
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe)
+    }
+    const onVisibilityChange = () => {
+        if (document.hidden) {
+            appOpened = true
+            cleanup()
+        }
+    }
+
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    timer = window.setTimeout(() => {
+        cleanup()
+        if (!appOpened && typeof window !== 'undefined') {
+            window.open(fallbackUrl, '_blank', 'noopener,noreferrer')
+        }
+    }, 1500)
+
+    iframe.src = deepLink
+}
+
+export function shareProductOnFacebook(
     options: ProductFacebookShareOptions,
-): Promise<ProductFacebookShareResult | null> {
+): ProductFacebookShareResult | null {
     if (typeof window === 'undefined') return null
 
     const result = buildProductFacebookShare(options)
 
-    if (canUseNativeShare()) {
-        try {
-            await navigator.share({
-                title: options.product.name,
-                text: result.message,
-                url: result.productUrl,
-            })
-            return result
-        } catch (error) {
-            if ((error as Error)?.name === 'AbortError') return result
-        }
+    if (isMobileUserAgent()) {
+        // En móvil, m.facebook.com permite elegir un grupo; primero intenta abrir la app.
+        const mobileSharerUrl = buildMobileFacebookSharerUrl(result.productUrl)
+        openFacebookAppSharer(mobileSharerUrl, mobileSharerUrl)
+        return result
     }
 
     window.open(result.facebookUrl, '_blank', 'noopener,noreferrer')

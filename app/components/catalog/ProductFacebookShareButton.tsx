@@ -51,12 +51,12 @@ export default function ProductFacebookShareButton({
 }: ProductFacebookShareButtonProps) {
     const [sharing, setSharing] = useState(false)
 
-    const handleShare = async () => {
+    const handleShare = () => {
         if (disabled || sharing) return
 
         setSharing(true)
         try {
-            const result = await shareProductOnFacebook({
+            const result = shareProductOnFacebook({
                 product,
                 storeBasePath,
                 storeSlug,
@@ -81,8 +81,8 @@ export default function ProductFacebookShareButton({
             disabled={disabled || sharing}
             className={className}
             style={style}
-            title="Compartir en un grupo de Facebook (elige el grupo en la app)"
-            aria-label="Compartir por Facebook en un grupo: abre la app para elegir el grupo"
+            title="Abre Facebook para compartir en tus grupos"
+            aria-label="Compartir por Facebook: abre Facebook para compartir en tus grupos"
         >
             {sharing ? (
                 <ButtonSpinner className="h-4 w-4 text-current" />
