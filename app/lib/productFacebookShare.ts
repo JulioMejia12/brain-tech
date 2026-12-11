@@ -128,6 +128,31 @@ export function buildMobileFacebookSharerUrl(productUrl: string) {
     return url.toString()
 }
 
+export function buildFacebookAppComposerUrl(productUrl: string) {
+    // Compositor nativo de la app: permite elegir audiencia/grupo y publicar sin
+    // el error "no se eligió destinatario" que da el sharer web.
+    return `fb://composer/?link=${encodeURIComponent(productUrl)}`
+}
+
+function openFacebookComposer(deepLink: string, fallbackUrl: string) {
+    if (typeof window === 'undefined') return
+
+    let appOpened = false
+    const onVisibilityChange = () => {
+        if (document.hidden) appOpened = true
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    window.setTimeout(() => {
+        document.removeEventListener('visibilitychange', onVisibilityChange)
+        if (!appOpened && !document.hidden) {
+            window.location.href = fallbackUrl
+        }
+    }, 1200)
+
+    window.location.href = deepLink
+}
+
 export function shareProductOnFacebook(
     options: ProductFacebookShareOptions,
 ): ProductFacebookShareResult | null {
@@ -135,12 +160,14 @@ export function shareProductOnFacebook(
 
     const result = buildProductFacebookShare(options)
 
-    // En móvil se usa el sharer de m.facebook.com directamente en el navegador:
-    // es el que permite elegir y publicar en grupos sin el error de destinatario.
-    const targetUrl = isMobileUserAgent()
-        ? buildMobileFacebookSharerUrl(result.productUrl)
-        : result.facebookUrl
+    if (isMobileUserAgent()) {
+        openFacebookComposer(
+            buildFacebookAppComposerUrl(result.productUrl),
+            buildMobileFacebookSharerUrl(result.productUrl),
+        )
+        return result
+    }
 
-    window.open(targetUrl, '_blank', 'noopener,noreferrer')
+    window.open(result.facebookUrl, '_blank', 'noopener,noreferrer')
     return result
 }
