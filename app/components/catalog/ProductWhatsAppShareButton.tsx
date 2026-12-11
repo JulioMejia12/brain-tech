@@ -19,6 +19,7 @@ export type ProductWhatsAppShareButtonProps = {
     storeName?: string
     label?: string
     showIcon?: boolean
+    showLabel?: boolean
     className?: string
     style?: CSSProperties
     disabled?: boolean
@@ -38,6 +39,7 @@ export default function ProductWhatsAppShareButton({
     storeName,
     label = 'Compartir',
     showIcon = true,
+    showLabel = true,
     className = defaultClassName,
     style,
     disabled = false,
@@ -78,7 +80,7 @@ export default function ProductWhatsAppShareButton({
             ) : showIcon ? (
                 <FaWhatsapp className="h-4 w-4" />
             ) : null}
-            <span>{sharing ? 'Abriendo...' : label}</span>
+            {showLabel ? <span>{sharing ? 'Abriendo...' : label}</span> : null}
         </button>
     )
 }

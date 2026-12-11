@@ -10,6 +10,7 @@ import ButtonSpinner from '../ui/ButtonSpinner'
 import Card from '../ui/Card'
 import ProductWhatsAppButton from './ProductWhatsAppButton'
 import ProductWhatsAppShareButton from './ProductWhatsAppShareButton'
+import ProductFacebookShareButton from './ProductFacebookShareButton'
 
 export type StorefrontProductCardProps = {
     product: Product
@@ -138,13 +139,23 @@ export default function StorefrontProductCard({ product, store, theme, isAdmin, 
                 <Card.Actions>
                     <ProductWhatsAppShareButton
                         product={product}
-                        label="Compartir"
+                        showLabel={false}
                         storeBasePath={storeBasePath}
                         storeSlug={slug}
                         productPath="share"
                         storeName={storeName}
-                        className="inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
+                        className="inline-flex items-center justify-center rounded-full border p-2 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
                         style={{ color: theme.brand, borderColor: theme.brand, backgroundColor: theme.cardBg }}
+                    />
+                    <ProductFacebookShareButton
+                        product={product}
+                        showLabel={false}
+                        storeBasePath={storeBasePath}
+                        storeSlug={slug}
+                        productPath="share"
+                        storeName={storeName}
+                        className="inline-flex items-center justify-center rounded-full border p-2 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70"
+                        style={{ color: '#1877F2', borderColor: '#1877F2', backgroundColor: theme.cardBg }}
                     />
                     {whatsappDigits ? (
                         <ProductWhatsAppButton

@@ -7,6 +7,7 @@ import type { StorefrontConfig } from '@/app/lib/storefrontConfig'
 import { getWhatsAppDigits } from '@/app/lib/productWhatsApp'
 import ProductWhatsAppButton from '@/app/components/catalog/ProductWhatsAppButton'
 import ProductWhatsAppShareButton from '@/app/components/catalog/ProductWhatsAppShareButton'
+import ProductFacebookShareButton from '@/app/components/catalog/ProductFacebookShareButton'
 import MobileMenu, { MobileMenuItem } from '@/app/components/layout/MobileMenu'
 import StorefrontNavBar from './StorefrontNavBar'
 import StorefrontFooter from './StorefrontFooter'
@@ -55,7 +56,8 @@ export default function StorefrontProductDetail({ product, store }: { product: P
                             </div>
                         ) : null}
                         <div className="flex flex-wrap items-center gap-3">
-                            <ProductWhatsAppShareButton product={product} label="Compartir" storeBasePath={store.storeBasePath} storeSlug={store.slug} productPath="share" storeName={store.name} className="inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70" style={{ color: theme.brand, borderColor: theme.brand, backgroundColor: theme.cardBg }} />
+                            <ProductWhatsAppShareButton product={product} showLabel={false} storeBasePath={store.storeBasePath} storeSlug={store.slug} productPath="share" storeName={store.name} className="inline-flex items-center justify-center rounded-full border p-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70" style={{ color: theme.brand, borderColor: theme.brand, backgroundColor: theme.cardBg }} />
+                            <ProductFacebookShareButton product={product} showLabel={false} storeBasePath={store.storeBasePath} storeSlug={store.slug} productPath="share" storeName={store.name} className="inline-flex items-center justify-center rounded-full border p-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70" style={{ color: '#1877F2', borderColor: '#1877F2', backgroundColor: theme.cardBg }} />
                             {whatsappDigits ? (
                                 <ProductWhatsAppButton product={product} whatsappNumber={whatsappDigits} storeBasePath={store.storeBasePath} storeSlug={store.slug} productPath="share" label="Pedir" className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-70" style={{ backgroundColor: theme.brand, color: theme.onBrand }} />
                             ) : (
