@@ -117,3 +117,33 @@ export function openProductFacebookShare(
 export function shareProductViaFacebook(options: ProductFacebookShareOptions) {
     return openProductFacebookShare(options)
 }
+
+function canUseNativeShare() {
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false
+    // En móvil el share sheet nativo abre la app de Facebook, donde se puede elegir un grupo.
+    return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+}
+
+export async function shareProductOnFacebook(
+    options: ProductFacebookShareOptions,
+): Promise<ProductFacebookShareResult | null> {
+    if (typeof window === 'undefined') return null
+
+    const result = buildProductFacebookShare(options)
+
+    if (canUseNativeShare()) {
+        try {
+            await navigator.share({
+                title: options.product.name,
+                text: result.message,
+                url: result.productUrl,
+            })
+            return result
+        } catch (error) {
+            if ((error as Error)?.name === 'AbortError') return result
+        }
+    }
+
+    window.open(result.facebookUrl, '_blank', 'noopener,noreferrer')
+    return result
+}

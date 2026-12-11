@@ -3,7 +3,7 @@
 import { useState, type CSSProperties } from 'react'
 import { FaFacebookF } from 'react-icons/fa'
 import {
-    openProductFacebookShare,
+    shareProductOnFacebook,
     type ProductFacebookShareResult,
 } from '../../lib/productFacebookShare'
 import type { ShareableProduct } from '../../lib/productWhatsAppShare'
@@ -51,24 +51,27 @@ export default function ProductFacebookShareButton({
 }: ProductFacebookShareButtonProps) {
     const [sharing, setSharing] = useState(false)
 
-    const handleShare = () => {
+    const handleShare = async () => {
         if (disabled || sharing) return
 
         setSharing(true)
-        const result = openProductFacebookShare({
-            product,
-            storeBasePath,
-            storeSlug,
-            shareBaseUrl,
-            productPath,
-            includePreview,
-            storeName,
-            quote,
-            hashtag,
-        })
+        try {
+            const result = await shareProductOnFacebook({
+                product,
+                storeBasePath,
+                storeSlug,
+                shareBaseUrl,
+                productPath,
+                includePreview,
+                storeName,
+                quote,
+                hashtag,
+            })
 
-        if (result) onShared?.(result)
-        window.setTimeout(() => setSharing(false), 400)
+            if (result) onShared?.(result)
+        } finally {
+            window.setTimeout(() => setSharing(false), 400)
+        }
     }
 
     return (
@@ -78,8 +81,8 @@ export default function ProductFacebookShareButton({
             disabled={disabled || sharing}
             className={className}
             style={style}
-            title="Abre Facebook para compartir este producto en un grupo o perfil"
-            aria-label="Compartir por Facebook: abre Facebook para compartir este producto"
+            title="Compartir en un grupo de Facebook (elige el grupo en la app)"
+            aria-label="Compartir por Facebook en un grupo: abre la app para elegir el grupo"
         >
             {sharing ? (
                 <ButtonSpinner className="h-4 w-4 text-current" />
