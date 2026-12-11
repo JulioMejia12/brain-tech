@@ -152,14 +152,6 @@ export default function StorefrontClientPage({ products: initialProducts, store 
                             ? `${resultCount} ${resultCount === 1 ? 'producto disponible' : 'productos disponibles'}`
                             : rawSearchQuery ? `Sin resultados para "${rawSearchQuery}"` : 'Catálogo en actualización'
                     }
-                    action={
-                        whatsappHref ? (
-                            <a href={whatsappHref} target="_blank" rel="noreferrer noopener" className="inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition hover:brightness-95" style={{ backgroundColor: theme.brand, color: theme.onBrand }} title="Abre el chat de WhatsApp para pedir" aria-label="Pedir por WhatsApp: abre el chat de WhatsApp">
-                                <FaWhatsapp className="h-4 w-4" />
-                                Pedir por WhatsApp
-                            </a>
-                        ) : null
-                    }
                     items={visibleProducts}
                     getItemKey={(product) => product.id}
                     renderItem={(product) => (
