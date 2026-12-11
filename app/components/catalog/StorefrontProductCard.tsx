@@ -101,7 +101,7 @@ export default function StorefrontProductCard({ product, store, theme, isAdmin, 
             </Card.Header>
             <Card.Body>
                 {product.description ? (
-                    <Card.Description className="line-clamp-3" style={{ color: theme.mutedText }}>
+                    <Card.Description style={{ color: theme.mutedText }}>
                         {product.description.trim()}
                     </Card.Description>
                 ) : null}
