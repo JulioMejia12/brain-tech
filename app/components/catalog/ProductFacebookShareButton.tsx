@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, type CSSProperties } from 'react'
-import { FaFacebookF } from 'react-icons/fa'
+import { FaCheck, FaFacebookF } from 'react-icons/fa'
 import {
-    shareProductOnFacebook,
+    buildProductFacebookShare,
     type ProductFacebookShareResult,
 } from '../../lib/productFacebookShare'
 import type { ShareableProduct } from '../../lib/productWhatsAppShare'
@@ -50,29 +50,54 @@ export default function ProductFacebookShareButton({
     onShared,
 }: ProductFacebookShareButtonProps) {
     const [sharing, setSharing] = useState(false)
+    const [copied, setCopied] = useState(false)
 
-    const handleShare = () => {
+    const handleShare = async () => {
         if (disabled || sharing) return
 
         setSharing(true)
-        try {
-            const result = shareProductOnFacebook({
-                product,
-                storeBasePath,
-                storeSlug,
-                shareBaseUrl,
-                productPath,
-                includePreview,
-                storeName,
-                quote,
-                hashtag,
-            })
+        const result = buildProductFacebookShare({
+            product,
+            storeBasePath,
+            storeSlug,
+            shareBaseUrl,
+            productPath,
+            includePreview,
+            storeName,
+            quote,
+            hashtag,
+        })
 
-            if (result) onShared?.(result)
+        try {
+            if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+                try {
+                    await navigator.share({
+                        title: product.name,
+                        text: result.message,
+                        url: result.productUrl,
+                    })
+                    onShared?.(result)
+                    return
+                } catch (error) {
+                    if (error instanceof Error && error.name === 'AbortError') return
+                }
+            }
+
+            try {
+                await navigator.clipboard.writeText(`${result.message}\n\n${result.productUrl}`)
+                setCopied(true)
+                window.setTimeout(() => setCopied(false), 2500)
+                onShared?.(result)
+            } catch {
+                window.open(result.facebookUrl, '_blank', 'noopener,noreferrer')
+                onShared?.(result)
+            }
         } finally {
             window.setTimeout(() => setSharing(false), 400)
         }
     }
+
+    const copiedLabel = '¡Enlace copiado! Pégalo en tu grupo'
 
     return (
         <button
@@ -81,15 +106,20 @@ export default function ProductFacebookShareButton({
             disabled={disabled || sharing}
             className={className}
             style={style}
-            title="Abre Facebook para compartir en tus grupos"
-            aria-label="Compartir por Facebook: abre Facebook para compartir en tus grupos"
+            title={copied ? copiedLabel : 'Comparte este producto en tu grupo de Facebook'}
+            aria-label={copied ? copiedLabel : 'Compartir por Facebook en un grupo'}
+            aria-live="polite"
         >
             {sharing ? (
                 <ButtonSpinner className="h-4 w-4 text-current" />
+            ) : copied ? (
+                <FaCheck className="h-4 w-4" />
             ) : showIcon ? (
                 <FaFacebookF className="h-4 w-4" />
             ) : null}
-            {showLabel ? <span>{sharing ? 'Abriendo...' : label}</span> : null}
+            {showLabel || copied ? (
+                <span>{copied ? copiedLabel : sharing ? 'Abriendo...' : label}</span>
+            ) : null}
         </button>
     )
 }
