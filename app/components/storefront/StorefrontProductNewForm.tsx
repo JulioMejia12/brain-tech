@@ -16,8 +16,6 @@ export default function StorefrontProductNewForm({ store }: { store: StorefrontC
     const [imageFile, setImageFile] = useState<File | null>(null)
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
     const [category, setCategory] = useState('')
-    const [categoryOptions, setCategoryOptions] = useState<string[]>([])
-    const [isCustomCategory, setIsCustomCategory] = useState(false)
     const [description, setDescription] = useState('')
     const [details, setDetails] = useState<{ label: string; value: string }[]>([{ label: '', value: '' }])
     const [loading, setLoading] = useState(false)
@@ -29,23 +27,6 @@ export default function StorefrontProductNewForm({ store }: { store: StorefrontC
         setPreviewUrl(url)
         return () => URL.revokeObjectURL(url)
     }, [imageFile])
-
-    useEffect(() => {
-        let mounted = true
-        async function loadCategories() {
-            try {
-                const res = await fetch(`/api/categories?negocioId=${encodeURIComponent(store.negocioId)}`, { cache: 'no-store' })
-                const body = await res.json().catch(() => ({})) as { data?: { name: string }[] }
-                if (!mounted || !res.ok) return
-                const names = Array.isArray(body?.data) ? body.data.map((c) => c.name).filter(Boolean) : []
-                setCategoryOptions(Array.from(new Set(names)).sort((a, b) => a.localeCompare(b, 'es')))
-            } catch {
-                if (mounted) setCategoryOptions([])
-            }
-        }
-        void loadCategories()
-        return () => { mounted = false }
-    }, [store.negocioId])
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
@@ -111,17 +92,7 @@ export default function StorefrontProductNewForm({ store }: { store: StorefrontC
                     </div>
                     <div>
                         <label className="block text-sm font-semibold text-gray-900 mb-2">Categoría</label>
-                        <div className="flex items-center gap-2">
-                            <select className="w-full p-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-900" value={isCustomCategory ? '__new__' : category} onChange={(e) => { const v = e.target.value; if (v === '__new__') { setIsCustomCategory(true); setCategory('') } else { setIsCustomCategory(false); setCategory(v) } }} required={!isCustomCategory}>
-                                <option value="">Selecciona una categoría</option>
-                                {categoryOptions.map((name) => (<option key={name} value={name}>{name}</option>))}
-                                <option value="__new__">+ Nueva categoría...</option>
-                            </select>
-                            <button type="button" onClick={() => { setIsCustomCategory((v) => !v); if (!isCustomCategory) setCategory('') }} className="inline-flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-lg border border-gray-200 text-gray-700 hover:bg-gray-50" title={isCustomCategory ? 'Elegir categoría existente' : 'Agregar nueva categoría'} aria-label={isCustomCategory ? 'Elegir categoría existente' : 'Agregar nueva categoría'}>
-                                {isCustomCategory ? <FiX /> : <FiPlus />}
-                            </button>
-                        </div>
-                        {isCustomCategory && (<input className="mt-2 w-full p-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-900" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Nombre de la nueva categoría" required />)}
+                        <input className="w-full p-3 rounded-lg border border-gray-200 bg-white text-sm text-gray-900" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="ej. cocina" required />
                     </div>
                     <div className="sm:col-span-2">
                         <label className="block text-sm font-semibold text-gray-900 mb-2">Descripción</label>
@@ -134,18 +105,37 @@ export default function StorefrontProductNewForm({ store }: { store: StorefrontC
                         {previewUrl && <div className="mt-3 relative w-40 h-40"><Image src={previewUrl} alt="Vista previa" fill unoptimized className="object-cover rounded-lg" /></div>}
                     </div>
                     <div className="sm:col-span-2">
-                        <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center justify-between gap-3 mb-2">
                             <label className="block text-sm font-semibold text-gray-900">Detalles</label>
-                            <button type="button" onClick={addDetail} className="inline-flex items-center gap-1 text-sm px-2 py-1 rounded border"><FiPlus />Agregar</button>
+                            <span className="text-xs text-gray-500">{details.length} {details.length === 1 ? 'detalle' : 'detalles'}</span>
                         </div>
-                        <div className="space-y-2">
+                        <div className="space-y-3">
                             {details.map((d, idx) => (
-                                <div key={idx} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                                    <input className="sm:col-span-2 rounded border border-gray-300 bg-white p-2 text-sm text-gray-900 placeholder:text-gray-500" placeholder="Etiqueta" value={d.label} onChange={(e) => updateDetail(idx, 'label', e.target.value)} />
-                                    <input className="sm:col-span-2 rounded border border-gray-300 bg-white p-2 text-sm text-gray-900 placeholder:text-gray-500" placeholder="Valor" value={d.value} onChange={(e) => updateDetail(idx, 'value', e.target.value)} />
-                                    <button type="button" onClick={() => removeDetail(idx)} className="inline-flex items-center justify-center rounded border text-sm"><FiX /></button>
+                                <div key={idx} className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 shadow-sm">
+                                    <div className="mb-3 flex items-center justify-between">
+                                        <div className="inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-semibold" style={{ background: theme.brand + '22', color: theme.brand }}>#{idx + 1}</div>
+                                        <button type="button" onClick={() => removeDetail(idx)} aria-label={`Eliminar detalle ${idx + 1}`} className="inline-flex h-8 w-8 items-center justify-center rounded-full text-red-500 transition hover:bg-red-50 hover:text-red-600">
+                                            <FiX className="h-5 w-5" />
+                                        </button>
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        <label className="block">
+                                            <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Etiqueta</span>
+                                            <input className="w-full rounded-lg border border-gray-200 bg-white text-sm text-gray-900 px-3 py-2 focus:outline-none" placeholder="Ej. Material" value={d.label} onChange={(e) => updateDetail(idx, 'label', e.target.value)} />
+                                        </label>
+                                        <label className="block">
+                                            <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-gray-500">Valor</span>
+                                            <input className="w-full rounded-lg border border-gray-200 bg-white text-sm text-gray-900 px-3 py-2 focus:outline-none" placeholder="Ej. Acero inoxidable" value={d.value} onChange={(e) => updateDetail(idx, 'value', e.target.value)} />
+                                        </label>
+                                    </div>
                                 </div>
                             ))}
+                            <div>
+                                <button type="button" onClick={addDetail} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition" style={{ borderColor: theme.brand, background: theme.brand + '15', color: theme.brand }}>
+                                    <FiPlus className="h-4 w-4" />
+                                    Agregar detalle
+                                </button>
+                            </div>
                         </div>
                     </div>
                     {error && <div className="sm:col-span-2 text-sm text-red-600">{error}</div>}
