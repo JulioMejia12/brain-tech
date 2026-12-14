@@ -31,9 +31,10 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
-    const rawSearchQuery = searchParams.get('q')?.trim() ?? ''
+    const rawQueryParam = searchParams.get('q') ?? ''
+    const rawSearchQuery = rawQueryParam.trim()
     const searchQuery = rawSearchQuery.toLowerCase()
-    const [searchInput, setSearchInput] = useState(rawSearchQuery)
+    const [searchInput, setSearchInput] = useState(rawQueryParam)
     const [sortOrder, setSortOrder] = useState<ProductSortValue>('az')
     const [selectedCategory, setSelectedCategory] = useState(() => {
         if (defaultCategory) {
@@ -49,8 +50,8 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
     const searchDebounceRef = useRef<number | null>(null)
 
     useEffect(() => {
-        setSearchInput(rawSearchQuery)
-    }, [rawSearchQuery])
+        setSearchInput(rawQueryParam)
+    }, [rawQueryParam])
 
     useEffect(() => {
         return () => {
@@ -70,7 +71,7 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
         if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
         searchDebounceRef.current = window.setTimeout(() => {
             const params = new URLSearchParams(searchParams.toString())
-            if (value.trim()) params.set('q', value)
+            if (value) params.set('q', value)
             else params.delete('q')
             router.replace(`${pathname}${params.toString() ? `?${params.toString()}` : ''}`, { scroll: false })
         }, 300)
