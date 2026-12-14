@@ -17,21 +17,20 @@ const toAbsoluteUrl = (value: string) => {
 const toShareImageUrl = (value: string) => {
     const absolute = toAbsoluteUrl(value)
     if (!absolute.includes('/upload/')) return absolute
-    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:good,c_limit,w_1200/')
+    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:good,c_pad,b_white,w_1200,h_630/')
 }
 
 function toShareImageFallbackUrl(value: string) {
     const absolute = toAbsoluteUrl(value)
     if (!absolute.includes('/upload/')) return absolute
     // Lighter fallback for very heavy originals (common WhatsApp scraper limit issues).
-    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:eco,c_limit,w_800/')
+    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:eco,c_pad,b_white,w_1200,h_630/')
 }
 
 function getShareImageUrls(value: string) {
-    const absolute = toAbsoluteUrl(value)
     const optimized = toShareImageUrl(value)
     const fallback = toShareImageFallbackUrl(value)
-    const urls = [optimized, fallback, absolute].filter(Boolean)
+    const urls = [optimized, fallback].filter(Boolean)
     return Array.from(new Set(urls))
 }
 function getStoreFromSearchParams(searchParams?: { [key: string]: string | string[] | undefined }) {

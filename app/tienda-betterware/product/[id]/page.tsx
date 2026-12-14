@@ -20,13 +20,13 @@ const toAbsoluteUrl = (value: string) => {
 const toShareImageUrl = (value: string) => {
     const absolute = toAbsoluteUrl(value)
     if (!absolute.includes('/upload/')) return absolute
-    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:good,c_limit,w_1200/')
+    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:good,c_pad,b_white,w_1200,h_630/')
 }
 
 const toShareImageFallbackUrl = (value: string) => {
     const absolute = toAbsoluteUrl(value)
     if (!absolute.includes('/upload/')) return absolute
-    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:eco,c_limit,w_800/')
+    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:eco,c_pad,b_white,w_1200,h_630/')
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     const fallbackImageUrl = toShareImageFallbackUrl(product.image)
     const imageType = shareImageUrl !== imageUrl ? 'image/jpeg' : (/\.png(\?|$)/i.test(imageUrl) ? 'image/png' : /\.webp(\?|$)/i.test(imageUrl) ? 'image/webp' : 'image/jpeg')
     const description = product.description?.trim() || `${product.name} - Disponible en ${store.name} por ${product.price}`
-    const images = Array.from(new Set([shareImageUrl, fallbackImageUrl, imageUrl])).filter(Boolean).map((url) => ({ url, secureUrl: url, type: imageType, alt: product.name, width: 1200, height: 630 }))
+    const images = Array.from(new Set([shareImageUrl, fallbackImageUrl])).filter(Boolean).map((url) => ({ url, secureUrl: url, type: imageType, alt: product.name, width: 1200, height: 630 }))
     return {
         metadataBase: new URL(siteUrl),
         title: product.name,
