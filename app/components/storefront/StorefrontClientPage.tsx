@@ -3,7 +3,8 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { FaWhatsapp } from 'react-icons/fa'
 import { FiCheckCircle, FiHome, FiMenu, FiStar } from 'react-icons/fi'
-import type { Product } from '@/app/lib/products/types'
+import type { Product, ProductApiItem } from '@/app/lib/products/types'
+import { mapItemToProduct } from '@/app/lib/products/mappers'
 import { getWhatsAppDigits } from '@/app/lib/productWhatsApp'
 import type { StorefrontConfig } from '@/app/lib/storefrontConfig'
 import ProductGridLayout from '@/app/components/catalog/ProductGridLayout'
@@ -23,6 +24,7 @@ import StorefrontFooter from './StorefrontFooter'
 type ProductWithPieces = Product & { pieces?: number | null }
 type ToastState = { message: string; type: ToastType } | null
 type CatalogItem = { id: number; name: string; categoria?: string | null }
+type ProductMutationResponse = Omit<ProductApiItem, 'promotionPrice'> & { promotionPrice?: string | number | null }
 
 type Props = {
     products: Product[]
@@ -95,6 +97,23 @@ export default function StorefrontClientPage({ products: initialProducts, store 
             }
         }
         void loadCurrentCatalog()
+        return () => { mounted = false }
+    }, [store.negocioId])
+
+    useEffect(() => {
+        let mounted = true
+        async function refreshProducts() {
+            try {
+                const res = await fetch(`/api/products?negocioId=${encodeURIComponent(String(store.negocioId))}&limit=1000`, { cache: 'no-store' })
+                if (!res.ok) return
+                const json = await res.json().catch(() => ({})) as { data?: ProductApiItem[] }
+                if (!mounted || !Array.isArray(json?.data)) return
+                setProducts(json.data.map(mapItemToProduct))
+            } catch (error) {
+                console.error('Failed to refresh storefront products from API', error)
+            }
+        }
+        void refreshProducts()
         return () => { mounted = false }
     }, [store.negocioId])
 
@@ -276,7 +295,7 @@ export default function StorefrontClientPage({ products: initialProducts, store 
                             res = await fetch(`/api/products/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...payload, negocioId: resolvedNegocioId }) })
                         }
                         if (res.ok) {
-                            const body = (await res.json().catch(() => ({}))) as { data?: any }
+                            const body = (await res.json().catch(() => ({}))) as { data?: ProductMutationResponse | null }
                             const updated = body.data ?? null
                             if (updated) {
                                 setProducts((prev) => prev.map((it) => {
