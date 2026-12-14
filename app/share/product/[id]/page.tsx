@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { storefronts } from '@/app/lib/stores/registry'
 import { productServiceBySlug } from '@/app/lib/stores/productServices'
+import { buildProductFacebookShareDescription } from '@/app/lib/productFacebookShare'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -66,7 +67,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
         const shareImageUrls = getShareImageUrls(product.image)
         const primaryShareImageUrl = shareImageUrls[0] || imageUrl
         const imageType = primaryShareImageUrl !== imageUrl ? 'image/jpeg' : (/\.png(\?|$)/i.test(imageUrl) ? 'image/png' : /\.webp(\?|$)/i.test(imageUrl) ? 'image/webp' : 'image/jpeg')
-        const description = product.description?.trim() || `Descubre ${product.name} en ${storeConfig.name} por ${product.price}.`
+        const description = buildProductFacebookShareDescription(product, storeConfig.name)
         return {
             metadataBase: new URL(siteUrl),
             title: product.name,

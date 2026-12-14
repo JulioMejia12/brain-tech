@@ -6,6 +6,7 @@ export type ShareableProduct = Pick<
     Product,
     'id' | 'name' | 'price' | 'description'
 > & {
+    category?: string
     details?: Product['details']
     promotionPrice?: string | null
     promotion_price?: string | null

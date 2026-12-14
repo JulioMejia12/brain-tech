@@ -68,16 +68,67 @@ function getPromotionPrice(product: ShareableProduct) {
     return value != null && String(value).trim() !== '' ? String(value) : null
 }
 
+function getDetailsText(product: ShareableProduct) {
+    if (!Array.isArray(product.details) || product.details.length === 0) return ''
+
+    return product.details
+        .filter(
+            (detail) =>
+                (detail?.label && String(detail.label).trim() !== '') ||
+                (detail?.value && String(detail.value).trim() !== ''),
+        )
+        .map((detail) => `• ${detail.label}: ${detail.value}`)
+        .join('\n')
+}
+
 export function buildProductFacebookShareMessage(
     product: ShareableProduct,
     storeName?: string,
 ) {
     const promotionPrice = getPromotionPrice(product)
-    const price = promotionPrice
-        ? `${promotionPrice} (antes ${product.price})`
-        : product.price
+    const lines: string[] = [`Producto: ${product.name}`]
 
-    return `${product.name} - ${price} en ${storeName || 'nuestra tienda'}.`
+    if (product.category) lines.push(`Categoría: ${product.category}`)
+    if (promotionPrice) {
+        lines.push(`Precio: ${product.price}`, `Precio promoción: ${promotionPrice}`)
+    } else {
+        lines.push(`Precio: ${product.price}`)
+    }
+
+    const description = product.description?.trim()
+    if (description) lines.push('', description)
+
+    const detailsText = getDetailsText(product)
+    if (detailsText) lines.push('', detailsText)
+
+    if (storeName) lines.push('', `Disponible en ${storeName}.`)
+
+    return lines.join('\n')
+}
+
+export function buildProductFacebookShareDescription(
+    product: ShareableProduct,
+    storeName?: string,
+) {
+    const promotionPrice = getPromotionPrice(product)
+    const parts: string[] = []
+
+    if (product.category) parts.push(`Categoría: ${product.category}`)
+    parts.push(
+        promotionPrice
+            ? `Precio: ${product.price} (promoción: ${promotionPrice})`
+            : `Precio: ${product.price}`,
+    )
+
+    const description = product.description?.trim()
+    if (description) parts.push(description)
+
+    const detailsText = getDetailsText(product)
+    if (detailsText) parts.push(detailsText.replace(/\n/g, ' · ').replace(/•\s*/g, ''))
+
+    if (storeName) parts.push(`Disponible en ${storeName}`)
+
+    return parts.join(' · ')
 }
 
 export function buildProductFacebookShare(

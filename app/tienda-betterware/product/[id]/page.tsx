@@ -4,6 +4,7 @@ import { cache } from 'react'
 import StorefrontProductDetail from '@/app/components/storefront/StorefrontProductDetail'
 import { betterwareStoreConfig } from '../../storeConfig'
 import { getBetterwareProductById } from '../../services/products'
+import { buildProductFacebookShareDescription } from '@/app/lib/productFacebookShare'
 
 export const revalidate = 300
 
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     const shareImageUrl = toShareImageUrl(product.image)
     const fallbackImageUrl = toShareImageFallbackUrl(product.image)
     const imageType = shareImageUrl !== imageUrl ? 'image/jpeg' : (/\.png(\?|$)/i.test(imageUrl) ? 'image/png' : /\.webp(\?|$)/i.test(imageUrl) ? 'image/webp' : 'image/jpeg')
-    const description = product.description?.trim() || `${product.name} - Disponible en ${store.name} por ${product.price}`
+    const description = buildProductFacebookShareDescription(product, store.name)
     const images = Array.from(new Set([shareImageUrl, fallbackImageUrl])).filter(Boolean).map((url) => ({ url, secureUrl: url, type: imageType, alt: product.name, width: 1200, height: 630 }))
     return {
         metadataBase: new URL(siteUrl),
