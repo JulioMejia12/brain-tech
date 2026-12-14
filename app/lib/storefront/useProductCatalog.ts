@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { Product } from '../products/types'
 import type { ProductSortValue } from '../../components/catalog/ProductFilters'
@@ -31,10 +31,10 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
-    const rawQueryParam = searchParams.get('q') ?? ''
-    const rawSearchQuery = rawQueryParam.trim()
+    const queryParam = searchParams.get('q') ?? ''
+    const [searchInput, setSearchInput] = useState(queryParam)
+    const rawSearchQuery = searchInput.trim()
     const searchQuery = rawSearchQuery.toLowerCase()
-    const [searchInput, setSearchInput] = useState(rawQueryParam)
     const [sortOrder, setSortOrder] = useState<ProductSortValue>('az')
     const [selectedCategory, setSelectedCategory] = useState(() => {
         if (defaultCategory) {
@@ -48,10 +48,15 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
     const [pagination, setPagination] = useState({ key: '', count: 15 })
     const [expandedBeyondDefault, setExpandedBeyondDefault] = useState(false)
     const searchDebounceRef = useRef<number | null>(null)
+    const lastPushedQueryRef = useRef<string | null>(null)
 
     useEffect(() => {
-        setSearchInput(rawQueryParam)
-    }, [rawQueryParam])
+        if (lastPushedQueryRef.current !== null && queryParam === lastPushedQueryRef.current) {
+            return
+        }
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setSearchInput(queryParam)
+    }, [queryParam])
 
     useEffect(() => {
         return () => {
@@ -59,8 +64,8 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
         }
     }, [])
 
-    const isDefaultCategory = (category: string) =>
-        Boolean(defaultCategory) && category.trim().toLowerCase() === defaultCategory!.toLowerCase()
+    const isDefaultCategory = useCallback((category: string) =>
+        Boolean(defaultCategory) && category.trim().toLowerCase() === defaultCategory!.toLowerCase(), [defaultCategory])
 
     const hasDefaultCategoryProducts = Boolean(defaultCategory) && products.some((product) => isDefaultCategory(product.category || ''))
     const isDefaultLandingMode =
@@ -73,6 +78,7 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
             const params = new URLSearchParams(searchParams.toString())
             if (value) params.set('q', value)
             else params.delete('q')
+            lastPushedQueryRef.current = value
             router.replace(`${pathname}${params.toString() ? `?${params.toString()}` : ''}`, { scroll: false })
         }, 300)
     }
@@ -135,7 +141,7 @@ export function useProductCatalog(products: Product[], options?: { defaultCatego
             resultCount: filteredProducts.length,
             hasMoreProducts: filteredProducts.length > visibleCount,
         }
-    }, [allSortedProducts, selectedCategory, visibleCount, isDefaultLandingMode, expandedBeyondDefault, defaultCategory, searchQuery])
+    }, [allSortedProducts, selectedCategory, visibleCount, isDefaultLandingMode, expandedBeyondDefault, defaultCategory, searchQuery, isDefaultCategory])
 
     const handleLoadMore = () => {
         if (isDefaultLandingMode) {
