@@ -1,22 +1,13 @@
-import PromotionForm from '../PromotionForm'
-import { marronProductsSellProps } from '@/app/lib/productsSellConfig'
+import StorefrontPromotionForm from '@/app/components/storefront/StorefrontPromotionForm'
+import { marronStoreConfig } from '../../storeConfig'
 
-export const metadata = {
-    title: 'Crear promoción — Marron'
-}
-
-export default function NewPromotionPage() {
-    const bg = marronProductsSellProps.bgColor || '#fff'
-    const headingColor = marronProductsSellProps.secondary || '#111'
-
+export default function NewMarronPromotionPage() {
     return (
-        <div style={{ background: bg }}>
-            <div className="max-w-5xl mx-auto px-4 py-8">
-                <h1 className="text-2xl font-bold mb-6" style={{ color: headingColor }}>Crear promoción</h1>
-                <div className="bg-white rounded-lg p-6 shadow">
-                    <PromotionForm />
-                </div>
-            </div>
+        <div style={{ background: marronStoreConfig.theme.pageBg }} className="min-h-screen">
+            <main className="max-w-4xl mx-auto p-6">
+                <h1 className="text-2xl font-semibold mb-4" style={{ color: marronStoreConfig.theme.text }}>Nueva promoción — {marronStoreConfig.name}</h1>
+                <StorefrontPromotionForm store={marronStoreConfig} />
+            </main>
         </div>
     )
 }

@@ -1,9 +1,16 @@
-import Image from 'next/image'
-import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { getMarronProductById, getMarronProducts } from '../../services/products'
+import { cache } from 'react'
+import StorefrontProductDetail from '@/app/components/storefront/StorefrontProductDetail'
+import { marronStoreConfig } from '../../storeConfig'
+import { getMarronProductById } from '../../services/products'
+import { buildProductFacebookShareDescription } from '@/app/lib/productFacebookShare'
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://brain-tech-kappa.vercel.app'
+export const revalidate = 300
+
+const getProduct = cache((id: string) => getMarronProductById(id))
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.localhub.online'
+const store = marronStoreConfig
 
 const toAbsoluteUrl = (value: string) => {
     if (!value) return siteUrl
@@ -12,123 +19,43 @@ const toAbsoluteUrl = (value: string) => {
 }
 
 const toShareImageUrl = (value: string) => {
-    const absoluteUrl = toAbsoluteUrl(value)
-    if (!absoluteUrl.includes('/upload/')) return absoluteUrl
-    return absoluteUrl.replace('/upload/', '/upload/f_jpg,q_auto:good,c_limit,w_1200/')
+    const absolute = toAbsoluteUrl(value)
+    if (!absolute.includes('/upload/')) return absolute
+    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:good,c_limit,w_1200/')
 }
 
-export async function generateStaticParams() {
-    const products = (await getMarronProducts()) || []
-    return products.map((product) => ({ id: product.id }))
+const toShareImageFallbackUrl = (value: string) => {
+    const absolute = toAbsoluteUrl(value)
+    if (!absolute.includes('/upload/')) return absolute
+    return absolute.replace('/upload/', '/upload/f_jpg,q_auto:eco,c_limit,w_1200/')
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params
-    const product = await getMarronProductById(id)
+    const product = await getProduct(id)
+    if (!product) return { metadataBase: new URL(siteUrl), title: 'Producto no encontrado', description: `Producto no encontrado en ${store.name}` }
 
-    if (!product) {
-        return {
-            metadataBase: new URL(siteUrl),
-            title: 'Producto no encontrado',
-            description: 'Producto no encontrado en Marron',
-        }
-    }
-
-    const productUrl = `${siteUrl}/marron/product/${product.id}`
-    const imageUrl = toShareImageUrl(product.image)
-    const description = product.description || `${product.name} - Disponible en Marron`
-
+    const productUrl = `${siteUrl}${store.storeBasePath}/product/${product.id}`
+    const imageUrl = toAbsoluteUrl(product.image)
+    const shareImageUrl = toShareImageUrl(product.image)
+    const fallbackImageUrl = toShareImageFallbackUrl(product.image)
+    const imageType = shareImageUrl !== imageUrl ? 'image/jpeg' : (/\.png(\?|$)/i.test(imageUrl) ? 'image/png' : /\.webp(\?|$)/i.test(imageUrl) ? 'image/webp' : 'image/jpeg')
+    const description = buildProductFacebookShareDescription(product, store.name)
+    const images = Array.from(new Set([shareImageUrl, fallbackImageUrl])).filter(Boolean).map((url) => ({ url, secureUrl: url, type: imageType, alt: product.name, width: 1200, height: 630 }))
     return {
         metadataBase: new URL(siteUrl),
         title: product.name,
         description,
-        openGraph: {
-            type: 'website',
-            locale: 'es_MX',
-            url: productUrl,
-            siteName: 'Marron',
-            title: product.name,
-            description,
-            images: [
-                {
-                    url: imageUrl,
-                    secureUrl: imageUrl,
-                    type: 'image/jpeg',
-                    alt: product.name,
-                    width: 1200,
-                    height: 630,
-                },
-            ],
-        },
-        twitter: {
-            card: 'summary_large_image',
-            title: product.name,
-            description,
-            images: [imageUrl],
-        },
-        other: {
-            'og:image:secure_url': imageUrl,
-            'og:image:type': 'image/jpeg',
-            'og:description': description,
-            'twitter:description': description,
-        }
+        alternates: { canonical: productUrl },
+        openGraph: { type: 'website', locale: 'es_MX', url: productUrl, siteName: store.name, title: product.name, description, images },
+        twitter: { card: 'summary_large_image', title: product.name, description, images: [shareImageUrl] },
+        other: { 'og:image:secure_url': shareImageUrl, 'og:image:type': imageType },
     }
 }
 
-export default async function ProductPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MarronProductPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params
-    const product = await getMarronProductById(id)
-
-    if (!product) {
-        const apiUrl = `${siteUrl}/api/products/${id}?negocioId=2`
-        return (
-            <main className="min-h-screen flex items-center justify-center">
-                <div className="max-w-xl p-6 bg-white rounded-lg shadow">
-                    <h2 className="text-2xl font-bold mb-4">Producto no encontrado</h2>
-                    <p className="mb-2">No se encontró el producto con id {id} en Marron.</p>
-                    <p className="mb-4">Comprueba la API aquí: <a href={apiUrl} className="text-amber-700 underline">{apiUrl}</a></p>
-                    <p className="text-sm text-gray-500">Si debería existir, verifica que el producto pertenezca al `negocioId = 2`.</p>
-                </div>
-            </main>
-        )
-    }
-
-    return (
-        <main className="min-h-screen bg-[#f7efe9] py-10">
-            <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-lg overflow-hidden">
-                <div className="relative h-80 bg-gray-100">
-                    <Image src={product.image} alt={product.name} fill unoptimized style={{ objectFit: 'cover' }} />
-                </div>
-                <div className="p-6">
-                    <h1 className="text-3xl font-extrabold mb-3">{product.name}</h1>
-                    {product.promotionPrice && String(product.promotionPrice).trim() !== '' && String(product.promotionPrice) !== String(product.price) ? (
-                        <div className="mb-4">
-                            <div className="text-sm text-gray-500 line-through">{product.price}</div>
-                            <div className="text-xl font-semibold text-amber-700">{product.promotionPrice}</div>
-                        </div>
-                    ) : (
-                        <p className="text-xl font-semibold text-amber-700 mb-4">{product.price}</p>
-                    )}
-                    <p className="text-gray-700 leading-7 mb-4">{product.description}</p>
-                    <p className="text-sm text-gray-500 mb-4">Categoría: {product.category}</p>
-                    {product.details && product.details.length > 0 && (
-                        <div className="mb-4">
-                            <h4 className="text-sm font-medium text-gray-700 mb-2">Detalles</h4>
-                            <ul className="text-sm text-gray-600 space-y-1">
-                                {product.details.map((d, i) => (
-                                    <li key={i} className="flex gap-2">
-                                        <span className="font-semibold">{d.label}:</span>
-                                        <span>{d.value}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    )}
-                    <Link href="/marron" className="inline-block mt-3 text-sm font-semibold text-amber-700 hover:text-amber-900">
-                        Ver más productos
-                    </Link>
-                </div>
-            </div>
-        </main>
-    )
+    const product = await getProduct(id)
+    if (!product) notFound()
+    return <StorefrontProductDetail product={product} store={store} />
 }

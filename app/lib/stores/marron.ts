@@ -3,13 +3,13 @@ import type { StorefrontConfig } from '../storefrontConfig'
 export const marronStore: StorefrontConfig = {
     slug: 'marron',
     name: 'Marron',
-    slogan: '',
+    slogan: 'Tendencias y Hogar',
     negocioId: process.env.NEXT_PUBLIC_MARRON_NEGOCIO_ID || '2',
-    phone: process.env.NEXT_PUBLIC_MARRON_PHONE || '',
+    phone: process.env.NUMBER_MARRON || '',
     storeBasePath: '/marron',
-    logo: 'https://res.cloudinary.com/ddfj0omil/image/upload/v1773025521/marron_wvbpfi.png',
+    logo: '/logoM.jpg',
     theme: {
-        pageBg: '#d0d2ce',
+        pageBg: '#e8dbd2',
         surface: '#6f4828',
         cardBg: '#FFFFFF',
         text: '#111111',
@@ -21,7 +21,7 @@ export const marronStore: StorefrontConfig = {
         accent: '#f3e8df',
         chip: '#f3e8df',
     },
-    defaultCategory: 'Productos de temporada',
+    defaultCategory: 'Navidad',
     copy: {
         aboutTitle: 'Nosotros',
         aboutText: 'En Marron encontrarás productos prácticos para tu hogar, con atención directa por WhatsApp.',
